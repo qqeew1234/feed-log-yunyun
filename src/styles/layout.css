@@ -8,6 +8,8 @@
 }
 
 .feed-layout {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 1260px;
   margin: 0 auto;

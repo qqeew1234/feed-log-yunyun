@@ -323,10 +323,11 @@ export function App() {
   }, [selectedTag, tags]);
 
   return (
-    <div className="app-shell">
+    <>
       <AmbientBackground />
 
-      <div className="feed-layout">
+      <div className="app-shell">
+        <div className="feed-layout">
         <LeftFloatingRail
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -537,7 +538,8 @@ export function App() {
           {toastMessage}
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }
 
