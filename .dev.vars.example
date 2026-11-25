@@ -1,0 +1,4 @@
+ADMIN_PASSWORD=change-me-local-admin-password
+SESSION_SECRET=change-me-local-session-secret-32chars-minimum
+MEDIA_PUBLIC_ORIGIN=
+SITE_ORIGIN=http://localhost:5173

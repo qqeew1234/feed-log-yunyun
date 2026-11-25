@@ -1,0 +1,48 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "feedlog-yunyun",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-11-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "routes": [
+    {
+      "pattern": "feedlog.yunyun.page",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "SITE_ORIGIN": "https://feedlog.yunyun.page",
+    "MEDIA_PUBLIC_ORIGIN": "https://feedlog-media.yunyun.page"
+  },
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/rss.xml", "/p/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "feedlog-db",
+      "database_id": "29db6c7d-bd0f-47ff-abcb-6abfd9895852",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "feedlog-media"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  }
+}

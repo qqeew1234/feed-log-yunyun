@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF4E8" />
+      <stop offset="50%" stop-color="#FDE9D9" />
+      <stop offset="100%" stop-color="#FFE0C2" />
+    </linearGradient>
+    <linearGradient id="accent" x1="120" y1="140" x2="360" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8D28" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <circle cx="180" cy="120" r="240" fill="#FF8D28" fill-opacity="0.24" />
+  <circle cx="1020" cy="480" r="260" fill="#FB923C" fill-opacity="0.22" />
+  <rect x="110" y="130" width="980" height="370" rx="36" fill="#FFFFFF" fill-opacity="0.52" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="2" />
+  <rect x="170" y="210" width="96" height="96" rx="26" fill="url(#accent)" />
+  <path d="M196 242h44M196 258h34M196 274h22" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" />
+  <circle cx="236" cy="274" r="6" fill="#FFFFFF" />
+  <text x="296" y="255" font-family="system-ui, sans-serif" font-size="52" font-weight="800" fill="#0F172A">FeedLog</text>
+  <text x="296" y="302" font-family="system-ui, sans-serif" font-size="26" font-weight="600" fill="#C2410C">@yunyun · Note + News Archive</text>
+  <text x="170" y="388" font-family="system-ui, sans-serif" font-size="28" font-weight="500" fill="#334155">분석·기술 노트(Note)와 업계 동향(News)을 담는 투명 글라스 피드 아카이브</text>
+</svg>
