@@ -1,7 +1,6 @@
 import type { ArchiveStats, PostType } from '../../shared/types.ts';
 import {
   BookmarkIcon,
-  FeedLogMark,
   FileTextIcon,
   LayersIcon,
   LockIcon,
@@ -49,7 +48,7 @@ export function LeftFloatingRail({
           }}
         >
           <span className="brand-icon-box">
-            <FeedLogMark width={22} height={22} />
+            <img src="/logo.svg" alt="" width={40} height={40} />
           </span>
           <div>
             <h1 className="brand-name">FeedLog</h1>

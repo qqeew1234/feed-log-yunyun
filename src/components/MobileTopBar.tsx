@@ -1,7 +1,6 @@
 import type { ArchiveStats, TagSummary } from '../../shared/types.ts';
 import {
   BookmarkIcon,
-  FeedLogMark,
   FlameIcon,
   LockIcon,
   MoonIcon,
@@ -53,7 +52,7 @@ export function MobileTopBar({
           }}
         >
           <span className="brand-icon-box">
-            <FeedLogMark width={21} height={21} />
+            <img src="/logo.svg" alt="" width={40} height={40} />
           </span>
           <div>
             <div className="brand-name">FeedLog</div>
