@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { buildMediaUrl } from '../../shared/media.ts';
@@ -20,6 +21,7 @@ interface FeedCardProps {
   post: PostItem;
   mediaOrigin: string;
   selectedTag: string | null;
+  query?: string;
   isBookmarked: boolean;
   isAdmin: boolean;
   onOpenDetail: (post: PostItem) => void;
@@ -33,10 +35,34 @@ interface FeedCardProps {
   onDelete?: (post: PostItem) => void;
 }
 
+function HighlightedText({ text, query }: { text: string; query?: string }) {
+  const keyword = (query ?? '').trim();
+  if (!keyword) return <>{text}</>;
+
+  const lower = text.toLowerCase();
+  const target = keyword.toLowerCase();
+  const parts: ReactNode[] = [];
+  let from = 0;
+  let index = lower.indexOf(target);
+
+  while (index !== -1) {
+    if (index > from) parts.push(text.slice(from, index));
+    parts.push(<mark key={`mark-${index}`}>{text.slice(index, index + keyword.length)}</mark>);
+    from = index + keyword.length;
+    index = lower.indexOf(target, from);
+  }
+  if (from < text.length) parts.push(text.slice(from));
+
+  return <>{parts}</>;
+}
+
+const MAX_VISIBLE_TAGS = 5;
+
 export function FeedCard({
   post,
   mediaOrigin,
   selectedTag,
+  query,
   isBookmarked,
   isAdmin,
   onOpenDetail,
@@ -49,8 +75,13 @@ export function FeedCard({
   onTogglePin,
   onDelete,
 }: FeedCardProps) {
+  const [showAllTags, setShowAllTags] = useState(false);
+
   const isLongNote =
     post.type === 'note' && (post.body.length > 320 || post.body.split('\n').length > 6);
+
+  const visibleTags = showAllTags ? post.tags : post.tags.slice(0, MAX_VISIBLE_TAGS);
+  const hiddenTagCount = post.tags.length - visibleTags.length;
 
   return (
     <article className="glass-card feed-card">
@@ -77,28 +108,26 @@ export function FeedCard({
           </time>
         </div>
 
-        <span
-          className="feed-time"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-          title={`조회수 ${post.viewCount}`}
-        >
+        <span className="feed-meta-views" title={`조회수 ${post.viewCount}`}>
           <EyeIcon width={14} height={14} />
           <span>{formatCompactCount(post.viewCount)}</span>
         </span>
       </div>
 
       {post.title && (
-        <h2 className="feed-card-title" onClick={() => onOpenDetail(post)}>
-          {post.title}
+        <h2 className="feed-card-title">
+          <button
+            type="button"
+            className="feed-card-title-btn"
+            onClick={() => onOpenDetail(post)}
+          >
+            <HighlightedText text={post.title} query={query} />
+          </button>
         </h2>
       )}
 
       {post.body && (
-        <div
-          className={`feed-card-body markdown-prose ${isLongNote ? 'is-clamped' : ''}`}
-          onClick={post.type === 'note' ? () => onOpenDetail(post) : undefined}
-          style={post.type === 'note' ? { cursor: 'pointer' } : undefined}
-        >
+        <div className={`feed-card-body markdown-prose ${isLongNote ? 'is-clamped' : ''}`}>
           <Markdown remarkPlugins={[remarkGfm]}>{post.body}</Markdown>
         </div>
       )}
@@ -119,7 +148,7 @@ export function FeedCard({
           href={post.linkUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="link-preview-card"
+          className={`link-preview-card ${post.linkImage ? 'link-preview-card--wide' : 'link-preview-card--compact'}`}
           onClick={() => onTrackView(post.id)}
         >
           {post.linkImage && (
@@ -128,6 +157,8 @@ export function FeedCard({
               alt={post.linkTitle || ''}
               className="link-preview-thumb"
               loading="lazy"
+              decoding="async"
+              onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
             />
           )}
           <div className="link-preview-body">
@@ -135,7 +166,9 @@ export function FeedCard({
               <ExternalLinkIcon />
               <span>{post.linkDomain || post.linkUrl}</span>
             </span>
-            <span className="link-preview-title">{post.linkTitle || post.linkUrl}</span>
+            <span className="link-preview-title">
+              <HighlightedText text={post.linkTitle || post.linkUrl} query={query} />
+            </span>
             {post.linkDescription && (
               <span className="link-preview-desc">{post.linkDescription}</span>
             )}
@@ -157,6 +190,8 @@ export function FeedCard({
                 src={buildMediaUrl(m.r2Key, m.mimeType, 'feed', mediaOrigin)}
                 alt={m.alt || ''}
                 loading="lazy"
+                decoding="async"
+                onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
               />
             </button>
           ))}
@@ -165,7 +200,7 @@ export function FeedCard({
 
       {post.tags.length > 0 && (
         <div className="card-tags-row">
-          {post.tags.map((tag) => (
+          {visibleTags.map((tag) => (
             <button
               key={tag.id}
               type="button"
@@ -175,6 +210,16 @@ export function FeedCard({
               #{tag.name}
             </button>
           ))}
+          {hiddenTagCount > 0 && (
+            <button
+              type="button"
+              className="card-tag-more"
+              onClick={() => setShowAllTags(true)}
+              aria-label={`태그 ${hiddenTagCount}개 더 보기`}
+            >
+              +{hiddenTagCount}
+            </button>
+          )}
         </div>
       )}
 

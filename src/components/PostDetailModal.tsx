@@ -3,6 +3,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia } from '../../shared/types.ts';
+import { useModal } from '../hooks/useModal.ts';
 import { formatCompactCount, formatFullDateTime } from '../utils/format.ts';
 import {
   BookmarkIcon,
@@ -18,6 +19,7 @@ interface PostDetailModalProps {
   post: PostItem;
   mediaOrigin: string;
   isBookmarked: boolean;
+  suspended?: boolean;
   onClose: () => void;
   onSelectTag: (slug: string) => void;
   onToggleBookmark: (id: string) => void;
@@ -29,31 +31,36 @@ export function PostDetailModal({
   post,
   mediaOrigin,
   isBookmarked,
+  suspended = false,
   onClose,
   onSelectTag,
   onToggleBookmark,
   onShare,
   onOpenMedia,
 }: PostDetailModalProps) {
+  const panelRef = useModal<HTMLDivElement>(!suspended);
+
   useEffect(() => {
+    if (suspended) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, suspended]);
 
   return (
     <div
       className="modal-backdrop"
       role="dialog"
-      aria-modal="true"
+      aria-modal={suspended ? undefined : true}
+      aria-hidden={suspended || undefined}
       aria-label={post.title || '포스트 상세'}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="glass-panel-strong modal-panel">
+      <div className="glass-panel-strong modal-panel" ref={panelRef} tabIndex={-1}>
         <div className="modal-header">
           <div className="feed-card-meta">
             <span className={`type-pill ${post.type === 'note' ? 'type-pill--note' : 'type-pill--news'}`}>
@@ -61,10 +68,7 @@ export function PostDetailModal({
               <span>{post.type === 'note' ? 'Note' : 'News'}</span>
             </span>
             <span className="feed-time">{formatFullDateTime(post.createdAt)}</span>
-            <span
-              className="feed-time"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
-            >
+            <span className="feed-meta-views">
               <EyeIcon width={14} height={14} />
               <span>{formatCompactCount(post.viewCount)}</span>
             </span>
@@ -80,11 +84,7 @@ export function PostDetailModal({
           </button>
         </div>
 
-        {post.title && (
-          <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: 'var(--color-text-strong)', lineHeight: 1.3 }}>
-            {post.title}
-          </h2>
-        )}
+        {post.title && <h2 className="modal-detail-title">{post.title}</h2>}
 
         <div className="feed-card-body markdown-prose">
           <Markdown remarkPlugins={[remarkGfm]}>{post.body}</Markdown>
@@ -98,7 +98,14 @@ export function PostDetailModal({
             className="link-preview-card"
           >
             {post.linkImage && (
-              <img src={post.linkImage} alt={post.linkTitle || ''} className="link-preview-thumb" />
+              <img
+                src={post.linkImage}
+                alt={post.linkTitle || ''}
+                className="link-preview-thumb"
+                loading="lazy"
+                decoding="async"
+                onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
+              />
             )}
             <div className="link-preview-body">
               <span className="link-preview-domain">
@@ -121,10 +128,14 @@ export function PostDetailModal({
                 type="button"
                 className="media-tile-btn"
                 onClick={() => onOpenMedia(post, post.media, idx)}
+                aria-label={m.alt || `첨부 이미지 ${idx + 1} 크게 보기`}
               >
                 <img
                   src={buildMediaUrl(m.r2Key, m.mimeType, 'feed', mediaOrigin)}
                   alt={m.alt || ''}
+                  loading="lazy"
+                  decoding="async"
+                  onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
                 />
               </button>
             ))}
@@ -159,6 +170,7 @@ export function PostDetailModal({
               type="button"
               className={`glass-btn ${isBookmarked ? 'is-bookmarked' : ''}`}
               onClick={() => onToggleBookmark(post.id)}
+              aria-pressed={isBookmarked}
             >
               <BookmarkIcon filled={isBookmarked} />
               <span>{isBookmarked ? '저장됨' : '저장'}</span>

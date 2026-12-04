@@ -9,7 +9,8 @@ import { AdminLoginModal } from './components/AdminLoginModal.tsx';
 import { AmbientBackground } from './components/AmbientBackground.tsx';
 import { ComposerCard } from './components/ComposerCard.tsx';
 import { FeedCard } from './components/FeedCard.tsx';
-import { CloseIcon } from './components/Icons.tsx';
+import { FeedSkeletonList } from './components/FeedCardSkeleton.tsx';
+import { AlertIcon, CheckIcon, CloseIcon, EditIcon, InboxIcon, InfoIcon } from './components/Icons.tsx';
 import { ImageLightbox } from './components/ImageLightbox.tsx';
 import { LeftFloatingRail, type FeedTab } from './components/LeftFloatingRail.tsx';
 import { MobileTopBar } from './components/MobileTopBar.tsx';
@@ -17,6 +18,7 @@ import { PostDetailModal } from './components/PostDetailModal.tsx';
 import { RightTagSidebar } from './components/RightTagSidebar.tsx';
 import { SearchHeader } from './components/SearchHeader.tsx';
 import { useBookmarks } from './hooks/useBookmarks.ts';
+import { useModal } from './hooks/useModal.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useToast } from './hooks/useToast.ts';
 import {
@@ -69,7 +71,7 @@ export function App() {
   const initial = useMemo(() => readInitialRoute(), []);
   const { isDark, toggleTheme } = useTheme();
   const { bookmarkedIds, isBookmarked, toggleBookmark, bookmarkCount } = useBookmarks();
-  const { toastMessage, toastKey, showToast } = useToast();
+  const { toastMessage, toastVariant, toastKey, showToast } = useToast();
 
   const [siteOrigin, setSiteOrigin] = useState(() =>
     typeof window !== 'undefined' ? window.location.origin : 'https://feedlog.yunyun.page'
@@ -89,9 +91,11 @@ export function App() {
   const [tags, setTags] = useState<TagSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [feedError, setFeedError] = useState<string | null>(null);
 
   const [detailPost, setDetailPost] = useState<PostItem | null>(null);
   const [editingPost, setEditingPost] = useState<PostItem | null>(null);
+  const editModalRef = useModal<HTMLDivElement>(Boolean(editingPost));
   const [lightboxState, setLightboxState] = useState<{
     mediaList: PostMedia[];
     index: number;
@@ -103,6 +107,15 @@ export function App() {
     }, 240);
     return () => window.clearTimeout(timer);
   }, [queryInput]);
+
+  useEffect(() => {
+    if (!editingPost) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditingPost(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editingPost]);
 
   useEffect(() => {
     void (async () => {
@@ -132,6 +145,7 @@ export function App() {
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
+    setFeedError(null);
     try {
       const apiType = activeTab === 'note' || activeTab === 'news' ? activeTab : 'all';
       const [feedData, tagData] = await Promise.all([
@@ -147,7 +161,9 @@ export function App() {
       setStats(tagData.stats);
       setTags(tagData.tags);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '피드를 불러오지 못했습니다.');
+      const message = err instanceof Error ? err.message : '피드를 불러오지 못했습니다.';
+      setFeedError(message);
+      showToast(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -209,7 +225,7 @@ export function App() {
         setDetailPost(item);
         handleTrackView(item.id);
       } catch {
-        showToast('요청한 포스트를 찾을 수 없습니다.');
+        showToast('요청한 포스트를 찾을 수 없습니다.', 'error');
       }
     })();
   }, [initial.detailId, handleTrackView, showToast]);
@@ -241,7 +257,7 @@ export function App() {
       setPosts((prev) => [...prev, ...res.items]);
       setNextCursor(res.nextCursor);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '추가 로드 실패');
+      showToast(err instanceof Error ? err.message : '추가 로드 실패', 'error');
     } finally {
       setLoadingMore(false);
     }
@@ -253,9 +269,9 @@ export function App() {
         await logoutAdmin();
         setIsAdmin(false);
         setEditingPost(null);
-        showToast('어드민에서 로그아웃했습니다.');
+        showToast('어드민에서 로그아웃했습니다.', 'success');
       } catch {
-        showToast('로그아웃 중 오류가 발생했습니다.');
+        showToast('로그아웃 중 오류가 발생했습니다.', 'error');
       }
     } else {
       setShowLoginModal(true);
@@ -266,7 +282,7 @@ export function App() {
     const shareUrl = `${siteOrigin}/p/${post.id}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      showToast('퍼머링크를 복사했습니다.');
+      showToast('퍼머링크를 복사했습니다.', 'success');
     } catch {
       showToast(shareUrl);
     }
@@ -274,16 +290,16 @@ export function App() {
 
   const handleToggleBookmark = (id: string) => {
     const added = toggleBookmark(id);
-    showToast(added ? '저장함에 추가했습니다.' : '저장함에서 제거했습니다.');
+    showToast(added ? '저장함에 추가했습니다.' : '저장함에서 제거했습니다.', 'success');
   };
 
   const handleTogglePin = async (post: PostItem) => {
     try {
       const { item } = await togglePinPost(post.id);
-      showToast(item.isPinned ? '상단에 고정했습니다.' : '고정을 해제했습니다.');
+      showToast(item.isPinned ? '상단에 고정했습니다.' : '고정을 해제했습니다.', 'success');
       await loadFeed();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '고정 변경 실패');
+      showToast(err instanceof Error ? err.message : '고정 변경 실패', 'error');
     }
   };
 
@@ -296,9 +312,9 @@ export function App() {
         handleCloseDetail();
       }
       await refreshTags();
-      showToast('포스트를 삭제했습니다.');
+      showToast('포스트를 삭제했습니다.', 'success');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : '삭제 실패');
+      showToast(err instanceof Error ? err.message : '삭제 실패', 'error');
     }
   };
 
@@ -308,6 +324,15 @@ export function App() {
     setQueryInput('');
     setDebouncedQuery('');
     if (detailPost) handleCloseDetail();
+  };
+
+  const focusComposer = () => {
+    const container = document.getElementById('composer');
+    if (!container) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    container.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    const textarea = container.querySelector('textarea');
+    window.setTimeout(() => textarea?.focus(), reducedMotion ? 0 : 320);
   };
 
   const displayedPosts = useMemo(() => {
@@ -324,6 +349,9 @@ export function App() {
 
   return (
     <>
+      <a href="#main-feed" className="skip-link">
+        본문으로 건너뛰기
+      </a>
       <AmbientBackground />
 
       <div className="app-shell">
@@ -340,7 +368,7 @@ export function App() {
           onResetAll={handleResetAll}
         />
 
-        <main className="center-feed-col">
+        <main className="center-feed-col" id="main-feed" tabIndex={-1}>
           <MobileTopBar
             activeTab={activeTab}
             onSelectTab={setActiveTab}
@@ -369,27 +397,41 @@ export function App() {
               mediaOrigin={mediaOrigin}
               onNotify={showToast}
               onSaved={() => {
-                showToast('새 피드를 게시했습니다.');
+                showToast('새 피드를 게시했습니다.', 'success');
                 void loadFeed();
               }}
             />
           )}
 
           {loading ? (
-            <div className="glass-panel state-card">
-              <div className="loading-spinner" />
-              <div style={{ fontWeight: 700, color: 'var(--color-text-strong)' }}>
-                피드를 불러오는 중입니다...
+            <>
+              <div className="sr-only" role="status">
+                피드를 불러오는 중입니다.
               </div>
+              <FeedSkeletonList count={3} />
+            </>
+          ) : feedError && displayedPosts.length === 0 ? (
+            <div className="glass-panel state-card">
+              <div className="state-icon state-icon--danger">
+                <AlertIcon />
+              </div>
+              <div className="state-title">피드를 불러오지 못했습니다</div>
+              <div className="state-desc">{feedError}</div>
+              <button type="button" className="glass-btn-primary" onClick={() => void loadFeed()}>
+                다시 시도
+              </button>
             </div>
           ) : displayedPosts.length === 0 ? (
             <div className="glass-panel state-card">
-              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--color-text-strong)' }}>
+              <div className="state-icon state-icon--muted">
+                <InboxIcon />
+              </div>
+              <div className="state-title">
                 {activeTab === 'bookmarks'
                   ? '저장한 피드가 아직 없습니다.'
                   : '표시할 피드가 없습니다.'}
               </div>
-              <div style={{ fontSize: 14, color: 'var(--color-text-subtle)' }}>
+              <div className="state-desc">
                 {selectedTag || debouncedQuery
                   ? '검색어나 태그 필터를 해제해 보세요.'
                   : isAdmin
@@ -410,6 +452,7 @@ export function App() {
                   post={post}
                   mediaOrigin={mediaOrigin}
                   selectedTag={selectedTag}
+                  query={debouncedQuery}
                   isBookmarked={isBookmarked(post.id)}
                   isAdmin={isAdmin}
                   onOpenDetail={handleOpenDetail}
@@ -432,8 +475,7 @@ export function App() {
               {nextCursor && activeTab !== 'bookmarks' && (
                 <button
                   type="button"
-                  className="glass-btn"
-                  style={{ width: '100%' }}
+                  className="glass-btn feed-load-more"
                   disabled={loadingMore}
                   onClick={() => void handleLoadMore()}
                 >
@@ -452,11 +494,23 @@ export function App() {
         />
       </div>
 
+      {isAdmin && !detailPost && !editingPost && !showLoginModal && (
+        <button
+          type="button"
+          className="admin-fab"
+          onClick={focusComposer}
+          aria-label="새 글 작성"
+        >
+          <EditIcon width={20} height={20} />
+        </button>
+      )}
+
       {detailPost && (
         <PostDetailModal
           post={detailPost}
           mediaOrigin={mediaOrigin}
           isBookmarked={isBookmarked(detailPost.id)}
+          suspended={Boolean(lightboxState)}
           onClose={handleCloseDetail}
           onSelectTag={(slug) => setSelectedTag(slug)}
           onToggleBookmark={handleToggleBookmark}
@@ -478,11 +532,9 @@ export function App() {
             if (e.target === e.currentTarget) setEditingPost(null);
           }}
         >
-          <div className="glass-panel-strong modal-panel">
+          <div className="glass-panel-strong modal-panel" ref={editModalRef} tabIndex={-1}>
             <div className="modal-header">
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--color-text-strong)' }}>
-                포스트 수정
-              </h2>
+              <h2 className="modal-title">포스트 수정</h2>
               <button
                 type="button"
                 className="glass-btn icon-square-btn"
@@ -502,7 +554,7 @@ export function App() {
                 setEditingPost(null);
                 setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
                 if (detailPost?.id === updated.id) setDetailPost(updated);
-                showToast('포스트를 수정했습니다.');
+                showToast('포스트를 수정했습니다.', 'success');
                 void refreshTags();
               }}
             />
@@ -527,15 +579,29 @@ export function App() {
           onSuccess={() => {
             setIsAdmin(true);
             setShowLoginModal(false);
-            showToast('어드민으로 로그인했습니다.');
+            showToast('어드민으로 로그인했습니다.', 'success');
           }}
           onClose={() => setShowLoginModal(false)}
         />
       )}
 
       {toastMessage && (
-        <div key={toastKey} className="toast-pill" role="status" aria-live="polite">
-          {toastMessage}
+        <div
+          key={toastKey}
+          className={`toast-pill toast-pill--${toastVariant}`}
+          role="status"
+          aria-live="polite"
+        >
+          <span className="toast-icon" aria-hidden="true">
+            {toastVariant === 'success' ? (
+              <CheckIcon width={16} height={16} />
+            ) : toastVariant === 'error' ? (
+              <AlertIcon width={16} height={16} />
+            ) : (
+              <InfoIcon width={16} height={16} />
+            )}
+          </span>
+          <span>{toastMessage}</span>
         </div>
       )}
       </div>

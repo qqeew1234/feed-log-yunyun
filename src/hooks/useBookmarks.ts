@@ -30,18 +30,16 @@ export function useBookmarks() {
     [bookmarkedIds]
   );
 
-  const toggleBookmark = useCallback((id: string): boolean => {
-    let added = false;
-    setBookmarkedIds((prev) => {
-      if (prev.includes(id)) {
-        added = false;
-        return prev.filter((item) => item !== id);
-      }
-      added = true;
-      return [...prev, id];
-    });
-    return added;
-  }, []);
+  const toggleBookmark = useCallback(
+    (id: string): boolean => {
+      const added = !bookmarkedIds.includes(id);
+      setBookmarkedIds((prev) =>
+        added ? [...prev, id] : prev.filter((item) => item !== id)
+      );
+      return added;
+    },
+    [bookmarkedIds]
+  );
 
   return {
     bookmarkedIds,

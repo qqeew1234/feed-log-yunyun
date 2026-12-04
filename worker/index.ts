@@ -434,7 +434,7 @@ app.get('/p/:id', async (c) => {
   const firstMedia = post.media[0];
   const ogImage = firstMedia
     ? buildMediaUrl(firstMedia.r2Key, firstMedia.mimeType, 'feed', cfg.mediaOrigin)
-    : post.linkImage || `${cfg.siteOrigin}/og-default.svg`;
+    : post.linkImage || `${cfg.siteOrigin}/og-default.png`;
   const canonicalUrl = `${cfg.siteOrigin}/p/${post.id}`;
 
   const transformed = new HTMLRewriter()

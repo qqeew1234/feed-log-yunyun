@@ -94,12 +94,40 @@ export function fetchLinkPreview(url: string): Promise<{ preview: LinkPreview }>
   });
 }
 
-export async function uploadMediaFile(file: File): Promise<{ media: PostMedia }> {
-  const form = new FormData();
-  form.append('file', file);
-  return requestJson<{ media: PostMedia }>('/api/admin/media', {
-    method: 'POST',
-    body: form,
+export function uploadMediaFile(
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<{ media: PostMedia }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/admin/media');
+    xhr.withCredentials = true;
+
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || event.total <= 0) return;
+      onProgress?.(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+    };
+
+    xhr.onload = () => {
+      let data: { media?: PostMedia; error?: string } = {};
+      try {
+        data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+      } catch {
+        // ignore malformed response body
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data.media) {
+        resolve({ media: data.media });
+        return;
+      }
+      reject(new Error(data.error || `업로드 실패 (${xhr.status})`));
+    };
+
+    xhr.onerror = () => reject(new Error('네트워크 오류로 이미지 업로드에 실패했습니다.'));
+    xhr.onabort = () => reject(new Error('이미지 업로드가 취소되었습니다.'));
+
+    const form = new FormData();
+    form.append('file', file);
+    xhr.send(form);
   });
 }
 

@@ -10,7 +10,7 @@ import {
   updatePost,
   uploadMediaFile,
 } from '../services/api.ts';
-import { CloseIcon, ExternalLinkIcon, ImageIcon, LinkIcon, PinIcon } from './Icons.tsx';
+import { AlertIcon, CloseIcon, ExternalLinkIcon, ImageIcon, LinkIcon, PinIcon } from './Icons.tsx';
 
 interface ComposerCardProps {
   existingTags: TagSummary[];
@@ -20,6 +20,8 @@ interface ComposerCardProps {
   onCancel?: () => void;
   onNotify: (msg: string) => void;
 }
+
+const SOFT_BODY_LIMIT = 5000;
 
 export function ComposerCard({
   existingTags,
@@ -35,6 +37,7 @@ export function ComposerCard({
   const [title, setTitle] = useState(initialPost?.title ?? '');
   const [body, setBody] = useState(initialPost?.body ?? '');
   const [notePreview, setNotePreview] = useState(false);
+  const [fieldError, setFieldError] = useState<string | null>(null);
 
   const [linkUrl, setLinkUrl] = useState(initialPost?.linkUrl ?? '');
   const [linkTitle, setLinkTitle] = useState(initialPost?.linkTitle ?? '');
@@ -47,10 +50,14 @@ export function ComposerCard({
   const [tagInput, setTagInput] = useState('');
   const [media, setMedia] = useState<PostMedia[]>(initialPost?.media ?? []);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ name: string; percent: number } | null>(null);
+  const [failedUploads, setFailedUploads] = useState<File[]>([]);
   const [isPinned, setIsPinned] = useState(initialPost?.isPinned ?? false);
   const [submitting, setSubmitting] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (!initialPost) return;
@@ -66,6 +73,14 @@ export function ComposerCard({
     setMedia(initialPost.media);
     setIsPinned(initialPost.isPinned);
   }, [initialPost]);
+
+  // textarea 자동 높이 조절
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 460)}px`;
+  }, [body, type, notePreview]);
 
   const handleLoadPreview = async (targetUrl?: string) => {
     const raw = (targetUrl ?? linkUrl).trim();
@@ -102,7 +117,7 @@ export function ComposerCard({
 
   const handleUploadFiles = async (files: FileList | File[]) => {
     const list = Array.from(files);
-    if (list.length === 0) return;
+    if (list.length === 0 || uploadingMedia) return;
 
     const remaining = 4 - media.length;
     if (remaining <= 0) {
@@ -110,17 +125,40 @@ export function ComposerCard({
       return;
     }
 
-    setUploadingMedia(true);
-    try {
-      for (const file of list.slice(0, remaining)) {
-        const { media: uploaded } = await uploadMediaFile(file);
-        setMedia((prev) => [...prev, uploaded]);
-      }
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : '이미지 업로드에 실패했습니다.');
-    } finally {
-      setUploadingMedia(false);
+    const queue = list.slice(0, remaining);
+    if (list.length > remaining) {
+      onNotify(`이미지는 최대 4장까지 첨부할 수 있어 ${remaining}장만 업로드합니다.`);
     }
+
+    setFailedUploads([]);
+    setUploadingMedia(true);
+
+    const failed: File[] = [];
+    for (const file of queue) {
+      setUploadProgress({ name: file.name, percent: 0 });
+      try {
+        const { media: uploaded } = await uploadMediaFile(file, (percent) => {
+          setUploadProgress({ name: file.name, percent });
+        });
+        setMedia((prev) => [...prev, uploaded]);
+      } catch {
+        failed.push(file);
+      }
+    }
+
+    setUploadProgress(null);
+    setUploadingMedia(false);
+    if (failed.length > 0) {
+      setFailedUploads(failed);
+      onNotify(`${failed.length}개 이미지 업로드에 실패했습니다. 재시도해 주세요.`);
+    }
+  };
+
+  const retryFailedUploads = () => {
+    if (failedUploads.length === 0) return;
+    const retryList = failedUploads;
+    setFailedUploads([]);
+    void handleUploadFiles(retryList);
   };
 
   const handleRemoveMedia = async (item: PostMedia) => {
@@ -142,15 +180,17 @@ export function ComposerCard({
       : tags;
 
     if (!body.trim() && !linkUrl.trim()) {
+      setFieldError('본문 또는 링크 URL을 입력해 주세요.');
       onNotify('본문 또는 링크 URL을 입력해 주세요.');
       return;
     }
+    setFieldError(null);
 
     setSubmitting(true);
     try {
       const payload = {
         type,
-        title: type === 'note' ? title.trim() || null : title.trim() || null,
+        title: title.trim() || null,
         body: body.trim(),
         linkUrl: linkUrl.trim() || null,
         linkTitle: linkTitle.trim() || null,
@@ -179,6 +219,7 @@ export function ComposerCard({
         setMedia([]);
         setIsPinned(false);
         setNotePreview(false);
+        setFieldError(null);
       }
       onSaved(item, isEdit);
     } catch (err) {
@@ -192,19 +233,37 @@ export function ComposerCard({
     .filter((et) => !tags.some((t) => t.toLowerCase() === et.name.toLowerCase()))
     .slice(0, 8);
 
+  const isOverLimit = body.length > SOFT_BODY_LIMIT;
+
   return (
     <form
-      className={isEdit ? '' : 'glass-panel composer-card'}
-      style={isEdit ? { display: 'flex', flexDirection: 'column', gap: 12 } : undefined}
+      id={isEdit ? undefined : 'composer'}
+      className={isEdit ? 'composer-edit-form' : 'glass-panel composer-card'}
       onSubmit={handleSubmit}
+      onDragEnter={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
       onDragOver={(e) => e.preventDefault()}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setDragging(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
+        setDragging(false);
         if (e.dataTransfer.files?.length) {
           void handleUploadFiles(e.dataTransfer.files);
         }
       }}
     >
+      {dragging && (
+        <div className="composer-drop-overlay">
+          <ImageIcon width={20} height={20} />
+          <span>여기에 놓아 이미지 업로드</span>
+        </div>
+      )}
+
       <div className="composer-top-row">
         <div className="composer-type-switch" role="group" aria-label="포스트 유형">
           <button
@@ -226,12 +285,11 @@ export function ComposerCard({
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div className="composer-mini-actions">
           {type === 'note' && (
             <button
               type="button"
-              className="glass-btn"
-              style={{ minHeight: 36, padding: '0 12px', fontSize: 13 }}
+              className="glass-btn composer-mini-btn"
               onClick={() => setNotePreview((prev) => !prev)}
             >
               {notePreview ? '편집으로' : '마크다운 미리보기'}
@@ -239,15 +297,9 @@ export function ComposerCard({
           )}
           <button
             type="button"
-            className={`glass-btn ${isPinned ? 'is-active' : ''}`}
-            style={{
-              minHeight: 36,
-              padding: '0 11px',
-              fontSize: 13,
-              borderColor: isPinned ? 'var(--brand-primary)' : undefined,
-              color: isPinned ? 'var(--brand-primary)' : undefined,
-            }}
+            className={`glass-btn composer-mini-btn ${isPinned ? 'is-active' : ''}`}
             onClick={() => setIsPinned((prev) => !prev)}
+            aria-pressed={isPinned}
           >
             <PinIcon />
             <span>{isPinned ? '고정됨' : '상단 고정'}</span>
@@ -267,35 +319,43 @@ export function ComposerCard({
       )}
 
       {notePreview && type === 'note' ? (
-        <div
-          className="glass-field markdown-prose"
-          style={{ minHeight: 140, overflowY: 'auto' }}
-        >
+        <div className="glass-field markdown-prose composer-preview-field">
           {body.trim() ? <Markdown remarkPlugins={[remarkGfm]}>{body}</Markdown> : '미리볼 내용이 없습니다.'}
         </div>
       ) : (
-        <textarea
-          className="glass-field glass-textarea"
-          style={{ minHeight: type === 'note' ? 150 : 90 }}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          onPaste={(e) => {
-            const files = e.clipboardData?.files;
-            if (files && files.length > 0) {
-              e.preventDefault();
-              void handleUploadFiles(files);
+        <>
+          <textarea
+            ref={bodyRef}
+            className={`glass-field glass-textarea ${type === 'note' ? 'composer-textarea--note' : 'composer-textarea--news'}`}
+            value={body}
+            onChange={(e) => {
+              setBody(e.target.value);
+              if (fieldError) setFieldError(null);
+            }}
+            onPaste={(e) => {
+              const files = e.clipboardData?.files;
+              if (files && files.length > 0) {
+                e.preventDefault();
+                void handleUploadFiles(files);
+              }
+            }}
+            placeholder={
+              type === 'news'
+                ? '업계 소식이나 링크에 대한 코멘트를 X처럼 짧고 명쾌하게 적어보세요... (이미지 붙여넣기 가능)'
+                : '마크다운으로 기술 분석, 인사이트, 리뷰를 기록하세요... (코드블록/리스트/표 지원)'
             }
-          }}
-          placeholder={
-            type === 'news'
-              ? '업계 소식이나 링크에 대한 코멘트를 X처럼 짧고 명쾌하게 적어보세요... (이미지 붙여넣기 가능)'
-              : '마크다운으로 기술 분석, 인사이트, 리뷰를 기록하세요... (코드블록/리스트/표 지원)'
-          }
-        />
+          />
+          <div className={`composer-count-row ${isOverLimit ? 'is-over' : ''}`}>
+            <span>
+              {body.length.toLocaleString('ko-KR')}자
+              {isOverLimit && ` · ${SOFT_BODY_LIMIT.toLocaleString('ko-KR')}자 권장`}
+            </span>
+          </div>
+        </>
       )}
 
       <div className="composer-url-row">
-        <div style={{ position: 'relative', flex: 1 }}>
+        <div className="composer-url-input">
           <input
             type="url"
             className="glass-field"
@@ -316,10 +376,9 @@ export function ComposerCard({
         </div>
         <button
           type="button"
-          className="glass-btn"
+          className="glass-btn composer-preview-btn"
           disabled={!linkUrl.trim() || fetchingPreview}
           onClick={() => void handleLoadPreview()}
-          style={{ flexShrink: 0 }}
         >
           <LinkIcon />
           <span>{fetchingPreview ? '추출 중...' : '미리보기'}</span>
@@ -327,12 +386,12 @@ export function ComposerCard({
       </div>
 
       {linkUrl.trim() && (linkTitle || linkDomain) && (
-        <div className="link-preview-card" style={{ cursor: 'default' }}>
+        <div className="link-preview-card link-preview-card--compact is-static">
           {linkImage && (
-            <img src={linkImage} alt="" className="link-preview-thumb" style={{ maxHeight: 160 }} />
+            <img src={linkImage} alt="" className="link-preview-thumb" />
           )}
           <div className="link-preview-body">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div className="link-preview-head-row">
               <span className="link-preview-domain">
                 <ExternalLinkIcon />
                 {linkDomain || linkUrl}
@@ -353,8 +412,7 @@ export function ComposerCard({
             </div>
             <input
               type="text"
-              className="glass-field"
-              style={{ padding: '6px 10px', fontSize: 14, fontWeight: 700 }}
+              className="glass-field link-title-input"
               value={linkTitle}
               onChange={(e) => setLinkTitle(e.target.value)}
               placeholder="링크 카드 제목"
@@ -405,7 +463,7 @@ export function ComposerCard({
         </div>
 
         {suggestedTags.length > 0 && (
-          <div className="tag-suggest-row" style={{ marginTop: 6 }}>
+          <div className="tag-suggest-row">
             {suggestedTags.map((t) => (
               <button
                 key={t.id}
@@ -419,6 +477,8 @@ export function ComposerCard({
           </div>
         )}
       </div>
+
+      {fieldError && <div className="composer-field-error">{fieldError}</div>}
 
       {media.length > 0 && (
         <div className="composer-media-grid">
@@ -438,6 +498,21 @@ export function ComposerCard({
               </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {uploadProgress && (
+        <div className="composer-upload-status" role="status" aria-live="polite">
+          <div className="composer-upload-meta">
+            <span className="composer-upload-name">{uploadProgress.name}</span>
+            <span>{uploadProgress.percent}%</span>
+          </div>
+          <div className="composer-upload-track">
+            <span
+              className="composer-upload-fill"
+              style={{ width: `${uploadProgress.percent}%` }}
+            />
+          </div>
         </div>
       )}
 
@@ -465,9 +540,20 @@ export function ComposerCard({
             <ImageIcon />
             <span>{uploadingMedia ? 'R2 업로드 중...' : `이미지 (${media.length}/4)`}</span>
           </button>
+          {failedUploads.length > 0 && (
+            <button
+              type="button"
+              className="glass-btn composer-retry-btn"
+              disabled={uploadingMedia}
+              onClick={retryFailedUploads}
+            >
+              <AlertIcon width={15} height={15} />
+              <span>재시도 ({failedUploads.length})</span>
+            </button>
+          )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="composer-submit-row">
           {onCancel && (
             <button type="button" className="glass-btn" onClick={onCancel}>
               취소

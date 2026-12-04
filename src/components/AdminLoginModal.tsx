@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useModal } from '../hooks/useModal.ts';
 import { loginAdmin } from '../services/api.ts';
 import { CloseIcon, LockIcon } from './Icons.tsx';
 
@@ -11,6 +12,15 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const panelRef = useModal<HTMLFormElement>(true);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,13 +47,16 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <form className="glass-panel-strong modal-panel modal-panel--narrow" onSubmit={handleSubmit}>
+      <form
+        className="glass-panel-strong modal-panel modal-panel--narrow"
+        onSubmit={handleSubmit}
+        ref={panelRef}
+        tabIndex={-1}
+      >
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="modal-title-row">
             <LockIcon />
-            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--color-text-strong)' }}>
-              어드민 인증
-            </h2>
+            <h2 className="modal-title">어드민 인증</h2>
           </div>
           <button
             type="button"
@@ -55,26 +68,27 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
           </button>
         </div>
 
-        <p style={{ margin: 0, fontSize: 14, color: 'var(--color-text-subtle)' }}>
+        <p className="modal-text">
           글 작성·수정·삭제와 이미지 업로드는 어드민 인증 후 이용할 수 있습니다.
         </p>
 
+        <label className="sr-only" htmlFor="admin-password">
+          어드민 비밀번호
+        </label>
         <input
+          id="admin-password"
           type="password"
           className="glass-field"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="어드민 비밀번호 입력"
+          autoComplete="current-password"
           autoFocus
         />
 
-        {error && (
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-danger)' }}>
-            {error}
-          </div>
-        )}
+        {error && <div className="composer-field-error">{error}</div>}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <div className="modal-actions">
           <button type="button" className="glass-btn" onClick={onClose}>
             취소
           </button>

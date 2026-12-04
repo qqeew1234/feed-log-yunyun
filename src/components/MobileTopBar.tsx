@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import type { ArchiveStats, TagSummary } from '../../shared/types.ts';
 import {
   BookmarkIcon,
+  FeedLogMark,
   FlameIcon,
   LockIcon,
   MoonIcon,
@@ -40,8 +42,17 @@ export function MobileTopBar({
   onAdminAction,
   onResetAll,
 }: MobileTopBarProps) {
+  const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 72);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <header className="glass-panel mobile-topbar">
+    <header className={`glass-panel mobile-topbar ${compact ? 'is-compact' : ''}`}>
       <div className="mobile-topbar-row">
         <a
           href="/"
@@ -52,12 +63,14 @@ export function MobileTopBar({
           }}
         >
           <span className="brand-icon-box">
-            <img src="/logo.svg" alt="" width={40} height={40} />
+            <FeedLogMark />
           </span>
           <div>
             <div className="brand-name">FeedLog</div>
-            <div className="brand-handle">@yunyun · Note + News</div>
+            <div className="brand-handle">@yunyun</div>
+            <div className="brand-tagline">Note + News 아카이브</div>
           </div>
+          <span className="sr-only"> 홈으로 이동</span>
         </a>
 
         <div className="topbar-actions">
@@ -74,7 +87,7 @@ export function MobileTopBar({
             type="button"
             className="glass-btn icon-square-btn"
             onClick={onToggleTheme}
-            aria-label={isDark ? '라이트 테마' : '다크 테마'}
+            aria-label={isDark ? '라이트 테마로 전환' : '다크 테마로 전환'}
           >
             {isDark ? <SunIcon /> : <MoonIcon />}
           </button>
@@ -123,6 +136,7 @@ export function MobileTopBar({
           aria-selected={activeTab === 'bookmarks'}
           className={`segment-tab-btn ${activeTab === 'bookmarks' ? 'is-active' : ''}`}
           onClick={() => onSelectTab('bookmarks')}
+          aria-label={`저장함 (${bookmarkCount}개)`}
         >
           <BookmarkIcon filled={activeTab === 'bookmarks'} width={14} height={14} />
           {bookmarkCount}
@@ -130,7 +144,7 @@ export function MobileTopBar({
       </div>
 
       {tags.length > 0 && (
-        <div className="mobile-tag-strip" aria-label="태그 필터">
+        <div className="mobile-tag-strip" aria-label="태그 필터" role="group">
           <button
             type="button"
             className={`mobile-tag-chip ${selectedTag === null ? 'is-active' : ''}`}
@@ -146,11 +160,12 @@ export function MobileTopBar({
                 type="button"
                 className={`mobile-tag-chip ${isActive ? 'is-active' : ''}`}
                 onClick={() => onSelectTag(isActive ? null : tag.slug)}
+                aria-pressed={isActive}
               >
-                {tag.isHot && <FlameIcon style={{ color: isActive ? '#fff' : 'var(--hot-badge-text)' }} />}
-                {tag.isNew && <SparkleIcon style={{ color: isActive ? '#fff' : 'var(--new-badge-text)' }} />}
+                {tag.isHot && <FlameIcon className="mobile-tag-icon mobile-tag-icon--hot" />}
+                {tag.isNew && <SparkleIcon className="mobile-tag-icon mobile-tag-icon--new" />}
                 <span>#{tag.name}</span>
-                <span style={{ opacity: 0.78 }}>{tag.postCount}</span>
+                <span className="mobile-tag-count">{tag.postCount}</span>
               </button>
             );
           })}

@@ -27,8 +27,8 @@ body {
     "Malgun Gothic",
     "Noto Sans KR",
     sans-serif;
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   word-break: keep-all;
   overflow-wrap: break-word;
   letter-spacing: -0.012em;
@@ -39,8 +39,44 @@ body {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font-family: inherit;
+}
+
+/* 접근성 유틸 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--brand-gradient);
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 /* 앰비언트 메쉬 배경 */
@@ -52,6 +88,15 @@ textarea {
   overflow: hidden;
   background-color: var(--color-bg-base);
   transition: background-color 0.35s ease;
+}
+
+.ambient-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .ambient-orb {
@@ -98,9 +143,30 @@ textarea {
   animation: ambientDrift 20s ease-in-out infinite alternate-reverse;
 }
 
-/* 공통 Clear Glass 서페이스 */
+.ambient-bg.is-paused .ambient-orb {
+  animation-play-state: paused;
+}
+
+@media (max-width: 900px) {
+  .ambient-orb {
+    filter: blur(62px);
+    opacity: 0.9;
+  }
+
+  .ambient-orb-3 {
+    width: min(70vw, 440px);
+    height: min(70vw, 440px);
+    bottom: -12%;
+  }
+
+  .ambient-orb-4 {
+    display: none;
+  }
+}
+
+/* 공통 Clear Glass 서페이스 — frame(장식) / content(읽기) / overlay(모달) */
 .glass-panel {
-  background-color: var(--glass-bg);
+  background-color: var(--surface-content);
   background-image: var(--glass-sheen);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -109,7 +175,7 @@ textarea {
 }
 
 .glass-rail {
-  background-color: var(--glass-bg-rail);
+  background-color: var(--surface-frame);
   background-image: var(--glass-sheen);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -118,7 +184,7 @@ textarea {
 }
 
 .glass-panel-strong {
-  background-color: var(--glass-bg-strong);
+  background-color: var(--surface-overlay);
   background-image: var(--glass-sheen);
   backdrop-filter: var(--glass-blur-heavy);
   -webkit-backdrop-filter: var(--glass-blur-heavy);
@@ -126,8 +192,16 @@ textarea {
   box-shadow: var(--glass-shadow-modal), var(--glass-highlight);
 }
 
+.glass-content {
+  background-color: var(--surface-content);
+  background-image: var(--glass-sheen);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+}
+
 .glass-card {
-  background-color: var(--glass-bg);
+  background-color: var(--surface-content);
   background-image: var(--glass-sheen);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -135,17 +209,10 @@ textarea {
   box-shadow: var(--glass-shadow), var(--glass-highlight);
   border-radius: var(--radius-card);
   transition:
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.2s ease,
-    border-color 0.2s ease,
-    background-color 0.2s ease;
-}
-
-.glass-card:hover {
-  background-color: var(--glass-bg-hover);
-  box-shadow: var(--glass-shadow-hover), var(--glass-highlight);
-  border-color: var(--glass-border-strong);
-  transform: translateY(-1px);
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) ease,
+    border-color var(--dur-base) ease,
+    background-color var(--dur-base) ease;
 }
 
 .glass-pill {
@@ -171,21 +238,16 @@ textarea {
   -webkit-backdrop-filter: blur(14px) saturate(180%);
   border: 1px solid var(--glass-btn-border);
   color: var(--glass-btn-text);
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
   box-shadow: var(--glass-highlight);
   transition:
-    transform 0.12s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.glass-btn:hover:not(:disabled) {
-  background-color: var(--glass-bg-hover);
-  border-color: var(--glass-border-strong);
+    transform var(--dur-fast) ease,
+    background-color var(--dur-base) ease,
+    border-color var(--dur-base) ease,
+    box-shadow var(--dur-base) ease;
 }
 
 .glass-btn:active:not(:disabled) {
@@ -208,20 +270,15 @@ textarea {
   border-radius: var(--radius-control);
   background: var(--brand-gradient);
   color: #ffffff;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
   box-shadow: 0 6px 18px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.42);
   transition:
-    transform 0.12s ease,
-    filter 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.glass-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.05);
-  box-shadow: 0 10px 26px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transform var(--dur-fast) ease,
+    filter var(--dur-base) ease,
+    box-shadow var(--dur-base) ease;
 }
 
 .glass-btn-primary:active:not(:disabled) {
@@ -236,19 +293,95 @@ textarea {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:not([tabindex='-1']):focus-visible {
   outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
+}
+
+/* tabindex="-1"은 프로그램적 포커스용 컨테이너(main, 모달 패널)라
+   큰 테두리가 그려지지 않도록 포커스 링을 제외한다. */
+[tabindex='-1']:focus,
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+/* 포인터로 모달을 닫았을 때 복원된 포커스에는 링을 그리지 않는다.
+   (useModal이 blur 시 자동으로 해제) */
+[data-focus-ring='off']:focus-visible {
+  outline: none;
+}
+
+/* 검색 결과 하이라이트 */
+mark {
+  background-color: var(--mark-bg);
+  color: var(--mark-text);
+  border-radius: 4px;
+  padding: 0 2px;
+  font-weight: inherit;
 }
 
 @supports not (backdrop-filter: blur(1px)) {
   .glass-panel,
   .glass-rail,
   .glass-panel-strong,
+  .glass-content,
   .glass-card,
   .glass-pill,
   .glass-btn {
     background: var(--glass-bg-fallback);
+  }
+}
+
+/* 모션 민감 사용자 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .ambient-orb,
+  .skeleton,
+  .loading-spinner {
+    animation: none !important;
+  }
+
+  .glass-card,
+  .link-preview-card,
+  .tag-hub-item,
+  .rail-nav-btn,
+  .card-tag-pill {
+    transition: none !important;
+  }
+
+  .glass-card:hover,
+  .link-preview-card:hover {
+    transform: none !important;
+  }
+
+  .modal-panel,
+  .feed-card,
+  .search-recent {
+    animation: none !important;
+  }
+}
+
+/* 투명도 민감 사용자 */
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel,
+  .glass-rail,
+  .glass-panel-strong,
+  .glass-content,
+  .glass-card,
+  .glass-pill,
+  .glass-btn {
+    background: var(--glass-bg-fallback);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .ambient-orb {
+    display: none;
   }
 }
 
@@ -294,5 +427,45 @@ textarea:focus-visible {
   100% {
     opacity: 0;
     transform: translate(-50%, -6px) scale(0.96);
+  }
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* hover 인터랙션은 정밀 포인터에서만 */
+@media (hover: hover) and (pointer: fine) {
+  .glass-card:hover {
+    background-color: var(--glass-bg-hover);
+    box-shadow: var(--glass-shadow-hover), var(--glass-highlight);
+    border-color: var(--glass-border-strong);
+    transform: translateY(-1px);
+  }
+
+  .glass-btn:hover:not(:disabled) {
+    background-color: var(--glass-bg-hover);
+    border-color: var(--glass-border-strong);
+  }
+
+  .glass-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow: 0 10px 26px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.5);
   }
 }

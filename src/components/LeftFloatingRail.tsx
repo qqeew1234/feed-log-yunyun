@@ -1,6 +1,7 @@
 import type { ArchiveStats, PostType } from '../../shared/types.ts';
 import {
   BookmarkIcon,
+  FeedLogMark,
   FileTextIcon,
   LayersIcon,
   LockIcon,
@@ -48,21 +49,24 @@ export function LeftFloatingRail({
           }}
         >
           <span className="brand-icon-box">
-            <img src="/logo.svg" alt="" width={40} height={40} />
+            <FeedLogMark />
           </span>
           <div>
             <h1 className="brand-name">FeedLog</h1>
             <span className="brand-handle">@yunyun</span>
+            <div className="brand-tagline">Note + News 아카이브</div>
           </div>
+          <span className="sr-only"> 홈으로 이동</span>
         </a>
 
         <div className="rail-divider" />
 
-        <nav className="rail-nav-list">
+        <nav className="rail-nav-list" aria-label="피드 종류">
           <button
             type="button"
             className={`rail-nav-btn ${activeTab === 'all' ? 'is-active' : ''}`}
             onClick={() => onSelectTab('all')}
+            aria-current={activeTab === 'all' ? 'page' : undefined}
           >
             <span className="rail-nav-left">
               <LayersIcon />
@@ -75,6 +79,7 @@ export function LeftFloatingRail({
             type="button"
             className={`rail-nav-btn ${activeTab === 'note' ? 'is-active' : ''}`}
             onClick={() => onSelectTab('note')}
+            aria-current={activeTab === 'note' ? 'page' : undefined}
           >
             <span className="rail-nav-left">
               <FileTextIcon />
@@ -87,6 +92,7 @@ export function LeftFloatingRail({
             type="button"
             className={`rail-nav-btn ${activeTab === 'news' ? 'is-active' : ''}`}
             onClick={() => onSelectTab('news')}
+            aria-current={activeTab === 'news' ? 'page' : undefined}
           >
             <span className="rail-nav-left">
               <NewspaperIcon />
@@ -99,6 +105,7 @@ export function LeftFloatingRail({
             type="button"
             className={`rail-nav-btn ${activeTab === 'bookmarks' ? 'is-active' : ''}`}
             onClick={() => onSelectTab('bookmarks')}
+            aria-current={activeTab === 'bookmarks' ? 'page' : undefined}
           >
             <span className="rail-nav-left">
               <BookmarkIcon filled={activeTab === 'bookmarks'} />
@@ -133,14 +140,16 @@ export function LeftFloatingRail({
           </a>
         </div>
 
-        <button
-          type="button"
-          className={isAdmin ? 'glass-btn' : 'glass-btn-primary'}
-          onClick={onAdminAction}
-        >
-          {isAdmin ? <UnlockIcon /> : <LockIcon />}
-          <span>{isAdmin ? '어드민 로그아웃' : '어드민 로그인'}</span>
-        </button>
+        <div className="rail-admin-section">
+          <button
+            type="button"
+            className={isAdmin ? 'glass-btn' : 'glass-btn-primary'}
+            onClick={onAdminAction}
+          >
+            {isAdmin ? <UnlockIcon /> : <LockIcon />}
+            <span>{isAdmin ? '어드민 로그아웃' : '어드민 로그인'}</span>
+          </button>
+        </div>
       </div>
     </aside>
   );
