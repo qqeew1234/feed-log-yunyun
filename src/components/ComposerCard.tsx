@@ -273,6 +273,7 @@ export function ComposerCard({
               setType('news');
               setNotePreview(false);
             }}
+            aria-pressed={type === 'news'}
           >
             News (링크+코멘트)
           </button>
@@ -280,6 +281,7 @@ export function ComposerCard({
             type="button"
             className={`composer-type-btn ${type === 'note' ? 'is-active' : ''}`}
             onClick={() => setType('note')}
+            aria-pressed={type === 'note'}
           >
             Note (심층 정리)
           </button>
@@ -315,6 +317,7 @@ export function ComposerCard({
           onChange={(e) => setTitle(e.target.value)}
           placeholder="노트 제목 (선택 사항이지만 Note에서는 권장)"
           maxLength={200}
+          aria-label="노트 제목"
         />
       )}
 
@@ -344,6 +347,9 @@ export function ComposerCard({
                 ? '업계 소식이나 링크에 대한 코멘트를 X처럼 짧고 명쾌하게 적어보세요... (이미지 붙여넣기 가능)'
                 : '마크다운으로 기술 분석, 인사이트, 리뷰를 기록하세요... (코드블록/리스트/표 지원)'
             }
+            aria-label="본문"
+            aria-invalid={Boolean(fieldError)}
+            aria-describedby={fieldError ? 'composer-body-error' : undefined}
           />
           <div className={`composer-count-row ${isOverLimit ? 'is-over' : ''}`}>
             <span>
@@ -372,6 +378,7 @@ export function ComposerCard({
                 ? 'https:// 외부 기사·발표 URL 붙여넣기 (OG 자동 추출)'
                 : '참고 링크 URL (선택 사항)'
             }
+            aria-label="참고 링크 URL"
           />
         </div>
         <button
@@ -416,6 +423,7 @@ export function ComposerCard({
               value={linkTitle}
               onChange={(e) => setLinkTitle(e.target.value)}
               placeholder="링크 카드 제목"
+              aria-label="링크 카드 제목"
             />
           </div>
         </div>
@@ -450,6 +458,7 @@ export function ComposerCard({
               }
             }}
             placeholder="#태그 입력 후 Enter (오른쪽 태그와 실시간 연동)"
+            aria-label="태그 입력"
           />
           {tagInput.trim() && (
             <button
@@ -478,7 +487,11 @@ export function ComposerCard({
         )}
       </div>
 
-      {fieldError && <div className="composer-field-error">{fieldError}</div>}
+      {fieldError && (
+        <div className="composer-field-error" id="composer-body-error" role="alert">
+          {fieldError}
+        </div>
+      )}
 
       {media.length > 0 && (
         <div className="composer-media-grid">

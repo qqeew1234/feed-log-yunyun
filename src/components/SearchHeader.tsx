@@ -101,10 +101,6 @@ export function SearchHeader({
             }}
             placeholder="Note, News, 도메인, #태그 검색..."
             aria-label="피드 검색"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={showRecent}
-            aria-controls={showRecent ? 'search-recent-list' : undefined}
             autoComplete="off"
           />
         </div>
@@ -128,7 +124,7 @@ export function SearchHeader({
       </div>
 
       {showRecent && (
-        <div className="glass-panel-strong search-recent" id="search-recent-list" role="listbox">
+        <div className="glass-panel-strong search-recent" role="group" aria-label="최근 검색">
           <div className="search-recent-header">
             <span>최근 검색</span>
             <button type="button" className="sidebar-reset-link" onClick={clearRecent}>
@@ -139,8 +135,6 @@ export function SearchHeader({
             <button
               key={item}
               type="button"
-              role="option"
-              aria-selected={false}
               className="search-recent-item"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
@@ -163,6 +157,7 @@ export function SearchHeader({
             className="active-filter-chip"
             onClick={onClearTag}
             title="태그 필터 해제"
+            aria-label={`태그 필터 해제: #${selectedTagName}`}
           >
             <span>태그 필터: #{selectedTagName}</span>
             <CloseIcon width={14} height={14} />

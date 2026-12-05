@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ArchiveStats, TagSummary } from '../../shared/types.ts';
 import {
   BookmarkIcon,
@@ -43,6 +43,7 @@ export function MobileTopBar({
   onResetAll,
 }: MobileTopBarProps) {
   const [compact, setCompact] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onScroll = () => setCompact(window.scrollY > 72);
@@ -51,8 +52,25 @@ export function MobileTopBar({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // 데스크톱이 아닌 화면에서 검색창 sticky 오프셋에 쓸 실측 높이를 CSS 변수로 노출 (M8)
+  useEffect(() => {
+    const node = headerRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const update = () => {
+      root.style.setProperty('--mobile-topbar-height', `${node.offsetHeight}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--mobile-topbar-height');
+    };
+  }, []);
+
   return (
-    <header className={`glass-panel mobile-topbar ${compact ? 'is-compact' : ''}`}>
+    <header ref={headerRef} className={`glass-panel mobile-topbar ${compact ? 'is-compact' : ''}`}>
       <div className="mobile-topbar-row">
         <a
           href="/"
@@ -102,11 +120,10 @@ export function MobileTopBar({
         </div>
       </div>
 
-      <div className="segment-tabs" role="tablist" aria-label="콘텐츠 종류">
+      <div className="segment-tabs" role="group" aria-label="콘텐츠 종류">
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'all'}
+          aria-current={activeTab === 'all' ? 'true' : undefined}
           className={`segment-tab-btn ${activeTab === 'all' ? 'is-active' : ''}`}
           onClick={() => onSelectTab('all')}
         >
@@ -114,8 +131,7 @@ export function MobileTopBar({
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'note'}
+          aria-current={activeTab === 'note' ? 'true' : undefined}
           className={`segment-tab-btn ${activeTab === 'note' ? 'is-active' : ''}`}
           onClick={() => onSelectTab('note')}
         >
@@ -123,8 +139,7 @@ export function MobileTopBar({
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'news'}
+          aria-current={activeTab === 'news' ? 'true' : undefined}
           className={`segment-tab-btn ${activeTab === 'news' ? 'is-active' : ''}`}
           onClick={() => onSelectTab('news')}
         >
@@ -132,8 +147,7 @@ export function MobileTopBar({
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'bookmarks'}
+          aria-current={activeTab === 'bookmarks' ? 'true' : undefined}
           className={`segment-tab-btn ${activeTab === 'bookmarks' ? 'is-active' : ''}`}
           onClick={() => onSelectTab('bookmarks')}
           aria-label={`저장함 (${bookmarkCount}개)`}
@@ -149,6 +163,7 @@ export function MobileTopBar({
             type="button"
             className={`mobile-tag-chip ${selectedTag === null ? 'is-active' : ''}`}
             onClick={() => onSelectTag(null)}
+            aria-pressed={selectedTag === null}
           >
             전체 태그
           </button>

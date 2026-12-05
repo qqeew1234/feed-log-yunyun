@@ -71,7 +71,7 @@ export function App() {
   const initial = useMemo(() => readInitialRoute(), []);
   const { isDark, toggleTheme } = useTheme();
   const { bookmarkedIds, isBookmarked, toggleBookmark, bookmarkCount } = useBookmarks();
-  const { toastMessage, toastVariant, toastKey, showToast } = useToast();
+  const { toastMessage, toastVariant, toastDurationMs, toastKey, showToast } = useToast();
 
   const [siteOrigin, setSiteOrigin] = useState(() =>
     typeof window !== 'undefined' ? window.location.origin : 'https://feedlog.yunyun.page'
@@ -96,6 +96,11 @@ export function App() {
   const [detailPost, setDetailPost] = useState<PostItem | null>(null);
   const [editingPost, setEditingPost] = useState<PostItem | null>(null);
   const editModalRef = useModal<HTMLDivElement>(Boolean(editingPost));
+  const [deleteTarget, setDeleteTarget] = useState<PostItem | null>(null);
+  const [deletingPost, setDeletingPost] = useState(false);
+  const deleteModalRef = useModal<HTMLDivElement>(Boolean(deleteTarget));
+  const [bookmarkPosts, setBookmarkPosts] = useState<PostItem[]>([]);
+  const [loadingBookmarks, setLoadingBookmarks] = useState(false);
   const [lightboxState, setLightboxState] = useState<{
     mediaList: PostMedia[];
     index: number;
@@ -116,6 +121,40 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [editingPost]);
+
+  useEffect(() => {
+    if (!deleteTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDeleteTarget(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [deleteTarget]);
+
+  // 저장함 탭: 로드된 피드가 아닌, 북마크 ID 전체를 상세로 불러온다 (M6)
+  const bookmarkKey = bookmarkedIds.join(',');
+  useEffect(() => {
+    if (activeTab !== 'bookmarks') return;
+    const ids = bookmarkKey ? bookmarkKey.split(',') : [];
+    if (ids.length === 0) {
+      setBookmarkPosts([]);
+      return;
+    }
+    let cancelled = false;
+    setLoadingBookmarks(true);
+    void (async () => {
+      const results = await Promise.allSettled(ids.map((id) => fetchPostDetail(id)));
+      if (cancelled) return;
+      const items = results
+        .filter((r): r is PromiseFulfilledResult<{ item: PostItem }> => r.status === 'fulfilled')
+        .map((r) => r.value.item);
+      setBookmarkPosts(items);
+      setLoadingBookmarks(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, bookmarkKey]);
 
   useEffect(() => {
     void (async () => {
@@ -303,11 +342,19 @@ export function App() {
     }
   };
 
-  const handleDeletePost = async (post: PostItem) => {
-    if (!window.confirm('이 포스트와 첨부 이미지를 영구 삭제할까요?')) return;
+  const handleDeletePost = (post: PostItem) => {
+    setDeleteTarget(post);
+  };
+
+  const confirmDeletePost = async () => {
+    if (!deleteTarget || deletingPost) return;
+    const post = deleteTarget;
+    setDeletingPost(true);
     try {
       await deletePost(post.id);
       setPosts((prev) => prev.filter((p) => p.id !== post.id));
+      setBookmarkPosts((prev) => prev.filter((p) => p.id !== post.id));
+      setDeleteTarget(null);
       if (detailPost?.id === post.id) {
         handleCloseDetail();
       }
@@ -315,6 +362,8 @@ export function App() {
       showToast('포스트를 삭제했습니다.', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : '삭제 실패', 'error');
+    } finally {
+      setDeletingPost(false);
     }
   };
 
@@ -337,10 +386,10 @@ export function App() {
 
   const displayedPosts = useMemo(() => {
     if (activeTab === 'bookmarks') {
-      return posts.filter((p) => bookmarkedIds.includes(p.id));
+      return bookmarkPosts.filter((p) => bookmarkedIds.includes(p.id));
     }
     return posts;
-  }, [activeTab, posts, bookmarkedIds]);
+  }, [activeTab, posts, bookmarkPosts, bookmarkedIds]);
 
   const selectedTagName = useMemo(() => {
     if (!selectedTag) return null;
@@ -403,7 +452,7 @@ export function App() {
             />
           )}
 
-          {loading ? (
+          {loading || (activeTab === 'bookmarks' && loadingBookmarks) ? (
             <>
               <div className="sr-only" role="status">
                 피드를 불러오는 중입니다.
@@ -494,7 +543,7 @@ export function App() {
         />
       </div>
 
-      {isAdmin && !detailPost && !editingPost && !showLoginModal && (
+      {isAdmin && !detailPost && !editingPost && !deleteTarget && !showLoginModal && (
         <button
           type="button"
           className="admin-fab"
@@ -553,11 +602,64 @@ export function App() {
               onSaved={(updated) => {
                 setEditingPost(null);
                 setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+                setBookmarkPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
                 if (detailPost?.id === updated.id) setDetailPost(updated);
                 showToast('포스트를 수정했습니다.', 'success');
                 void refreshTags();
               }}
             />
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="포스트 삭제 확인"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !deletingPost) setDeleteTarget(null);
+          }}
+        >
+          <div
+            className="glass-panel-strong modal-panel modal-panel--narrow"
+            ref={deleteModalRef}
+            tabIndex={-1}
+          >
+            <div className="modal-header">
+              <h2 className="modal-title">포스트 삭제</h2>
+              <button
+                type="button"
+                className="glass-btn icon-square-btn"
+                onClick={() => setDeleteTarget(null)}
+                aria-label="닫기"
+                disabled={deletingPost}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <p className="modal-text">
+              이 포스트와 첨부 이미지를 영구 삭제할까요? 삭제하면 되돌릴 수 없습니다.
+            </p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="glass-btn"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deletingPost}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                className="glass-btn btn-danger"
+                onClick={() => void confirmDeletePost()}
+                disabled={deletingPost}
+              >
+                {deletingPost ? '삭제 중...' : '삭제'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -589,8 +691,9 @@ export function App() {
         <div
           key={toastKey}
           className={`toast-pill toast-pill--${toastVariant}`}
-          role="status"
-          aria-live="polite"
+          style={{ animationDuration: `${toastDurationMs}ms` }}
+          role={toastVariant === 'error' ? 'alert' : 'status'}
+          aria-live={toastVariant === 'error' ? 'assertive' : 'polite'}
         >
           <span className="toast-icon" aria-hidden="true">
             {toastVariant === 'success' ? (

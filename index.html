@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var savedTheme = localStorage.getItem('feedlog_theme');
+        var initialTheme =
+          savedTheme === 'light' || savedTheme === 'dark'
+            ? savedTheme
+            : window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        document.documentElement.setAttribute('data-theme', initialTheme);
+        document.documentElement.style.colorScheme = initialTheme;
+      } catch (e) {}
+    </script>
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f2ea" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0b0f" />
     <meta

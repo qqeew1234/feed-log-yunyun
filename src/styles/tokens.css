@@ -148,8 +148,10 @@
 }
 
 :root[data-theme="dark"] {
+  /* 다크 브랜드는 의도적으로 라벤더 계열로 전환한다 (저조도 가시성 우선).
+     --brand-primary-strong는 흰 텍스트 배경으로도 쓸 수 있게 4.5:1 이상으로 어둡게 유지. */
   --brand-primary: #a8a1cb;
-  --brand-primary-strong: #7d77a3;
+  --brand-primary-strong: #655e8a;
   --brand-secondary: #b4aed4;
   --brand-gradient: linear-gradient(135deg, #6f6999 0%, #544e78 100%);
   --brand-glow: rgba(120, 112, 165, 0.2);
@@ -185,8 +187,8 @@
     rgba(255, 255, 255, 0.05) 100%
   );
 
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-border-subtle: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.20);
+  --glass-border-subtle: rgba(255, 255, 255, 0.24);
   --glass-border-strong: rgba(168, 161, 203, 0.34);
   --glass-highlight:
     inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.05);

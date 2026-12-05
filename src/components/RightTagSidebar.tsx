@@ -56,7 +56,7 @@ export function RightTagSidebar({
           <p className="modal-text">포스트에 태그를 달면 이곳에 자동으로 연동됩니다.</p>
         ) : (
           <>
-            {tags.length > 8 && (
+            {tags.length > 0 && (
               <input
                 type="search"
                 className="tag-hub-search-input"

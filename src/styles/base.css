@@ -234,8 +234,7 @@ select {
   border-radius: var(--radius-control);
   background-color: var(--glass-btn-bg);
   background-image: var(--glass-sheen);
-  backdrop-filter: blur(14px) saturate(180%);
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  /* 버튼은 개수가 많으므로 backdrop-filter를 두지 않는다 (저사양 기기 성능). */
   border: 1px solid var(--glass-btn-border);
   color: var(--glass-btn-text);
   font-size: var(--text-base);

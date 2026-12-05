@@ -252,6 +252,8 @@ export function FeedCard({
               className="card-action-btn"
               onClick={() => onTogglePin?.(post)}
               title={post.isPinned ? '고정 해제' : '상단 고정'}
+              aria-label={post.isPinned ? '상단 고정 해제' : '상단에 고정'}
+              aria-pressed={post.isPinned}
             >
               <PinIcon />
             </button>
@@ -260,6 +262,7 @@ export function FeedCard({
               className="card-action-btn"
               onClick={() => onEdit?.(post)}
               title="수정"
+              aria-label="포스트 수정"
             >
               <EditIcon />
             </button>
@@ -268,6 +271,7 @@ export function FeedCard({
               className="card-action-btn is-danger"
               onClick={() => onDelete?.(post)}
               title="삭제"
+              aria-label="포스트 삭제"
             >
               <TrashIcon />
             </button>
