@@ -1,24 +1,21 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ArchiveStats,
   PostItem,
   PostMedia,
   TagSummary,
 } from '../shared/types.ts';
-import { AdminLoginModal } from './components/AdminLoginModal.tsx';
 import { AmbientBackground } from './components/AmbientBackground.tsx';
-import { ComposerCard } from './components/ComposerCard.tsx';
+import { DeleteConfirmModal } from './components/DeleteConfirmModal.tsx';
 import { FeedCard } from './components/FeedCard.tsx';
 import { FeedSkeletonList } from './components/FeedCardSkeleton.tsx';
-import { AlertIcon, CheckIcon, CloseIcon, EditIcon, InboxIcon, InfoIcon } from './components/Icons.tsx';
-import { ImageLightbox } from './components/ImageLightbox.tsx';
+import { AlertIcon, EditIcon, InboxIcon } from './components/Icons.tsx';
 import { LeftFloatingRail, type FeedTab } from './components/LeftFloatingRail.tsx';
 import { MobileTopBar } from './components/MobileTopBar.tsx';
-import { PostDetailModal } from './components/PostDetailModal.tsx';
 import { RightTagSidebar } from './components/RightTagSidebar.tsx';
 import { SearchHeader } from './components/SearchHeader.tsx';
+import { Toast } from './components/Toast.tsx';
 import { useBookmarks } from './hooks/useBookmarks.ts';
-import { useModal } from './hooks/useModal.ts';
 import { useTheme } from './hooks/useTheme.ts';
 import { useToast } from './hooks/useToast.ts';
 import {
@@ -32,6 +29,24 @@ import {
   recordPostView,
   togglePinPost,
 } from './services/api.ts';
+import { buildFeedSearchParams, readInitialRoute } from './utils/router.ts';
+
+// 어드민 전용·온디맨드 UI는 초기 번들에서 분리해 지연 로딩한다.
+const AdminLoginModal = lazy(() =>
+  import('./components/AdminLoginModal.tsx').then((m) => ({ default: m.AdminLoginModal }))
+);
+const ComposerCard = lazy(() =>
+  import('./components/ComposerCard.tsx').then((m) => ({ default: m.ComposerCard }))
+);
+const ImageLightbox = lazy(() =>
+  import('./components/ImageLightbox.tsx').then((m) => ({ default: m.ImageLightbox }))
+);
+const PostDetailModal = lazy(() =>
+  import('./components/PostDetailModal.tsx').then((m) => ({ default: m.PostDetailModal }))
+);
+const EditPostModal = lazy(() =>
+  import('./components/EditPostModal.tsx').then((m) => ({ default: m.EditPostModal }))
+);
 
 const EMPTY_STATS: ArchiveStats = {
   totalCount: 0,
@@ -40,32 +55,6 @@ const EMPTY_STATS: ArchiveStats = {
   totalViews: 0,
   tagCount: 0,
 };
-
-function readInitialRoute(): {
-  tab: FeedTab;
-  tag: string | null;
-  q: string;
-  detailId: string | null;
-  openAdmin: boolean;
-} {
-  if (typeof window === 'undefined') {
-    return { tab: 'all', tag: null, q: '', detailId: null, openAdmin: false };
-  }
-  const url = new URL(window.location.href);
-  const path = url.pathname;
-  const detailMatch = path.match(/^\/p\/([^/]+)$/);
-  const typeParam = url.searchParams.get('type');
-  const tab: FeedTab =
-    typeParam === 'note' || typeParam === 'news' ? typeParam : 'all';
-
-  return {
-    tab,
-    tag: url.searchParams.get('tag'),
-    q: url.searchParams.get('q') ?? '',
-    detailId: detailMatch ? decodeURIComponent(detailMatch[1]) : null,
-    openAdmin: path === '/admin',
-  };
-}
 
 export function App() {
   const initial = useMemo(() => readInitialRoute(), []);
@@ -94,11 +83,14 @@ export function App() {
   const [feedError, setFeedError] = useState<string | null>(null);
 
   const [detailPost, setDetailPost] = useState<PostItem | null>(null);
+  const detailPostRef = useRef<PostItem | null>(null);
   const [editingPost, setEditingPost] = useState<PostItem | null>(null);
-  const editModalRef = useModal<HTMLDivElement>(Boolean(editingPost));
   const [deleteTarget, setDeleteTarget] = useState<PostItem | null>(null);
   const [deletingPost, setDeletingPost] = useState(false);
-  const deleteModalRef = useModal<HTMLDivElement>(Boolean(deleteTarget));
+  // 필터 변경 중 도착한 낡은 피드 응답이 최신 결과를 덮어쓰지 않게 하는 요청 시퀀스
+  const feedSeqRef = useRef(0);
+  const loadingMoreRef = useRef(false);
+  const statsRefreshTimerRef = useRef<number | null>(null);
   const [bookmarkPosts, setBookmarkPosts] = useState<PostItem[]>([]);
   const [loadingBookmarks, setLoadingBookmarks] = useState(false);
   const [lightboxState, setLightboxState] = useState<{
@@ -114,22 +106,8 @@ export function App() {
   }, [queryInput]);
 
   useEffect(() => {
-    if (!editingPost) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEditingPost(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [editingPost]);
-
-  useEffect(() => {
-    if (!deleteTarget) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDeleteTarget(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [deleteTarget]);
+    detailPostRef.current = detailPost;
+  }, [detailPost]);
 
   // 저장함 탭: 로드된 피드가 아닌, 북마크 ID 전체를 상세로 불러온다 (M6)
   const bookmarkKey = bookmarkedIds.join(',');
@@ -182,7 +160,26 @@ export function App() {
     }
   }, []);
 
+  // 조회수 갱신으로 태그 통계를 다시 읽는 요청을 짧은 창으로 합친다 (연속 조회 시 중복 호출 방지).
+  const scheduleStatsRefresh = useCallback(() => {
+    if (statsRefreshTimerRef.current !== null) return;
+    statsRefreshTimerRef.current = window.setTimeout(() => {
+      statsRefreshTimerRef.current = null;
+      void refreshTags();
+    }, 3000);
+  }, [refreshTags]);
+
+  useEffect(() => {
+    return () => {
+      if (statsRefreshTimerRef.current !== null) {
+        window.clearTimeout(statsRefreshTimerRef.current);
+        statsRefreshTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const loadFeed = useCallback(async () => {
+    const seq = ++feedSeqRef.current;
     setLoading(true);
     setFeedError(null);
     try {
@@ -192,19 +189,22 @@ export function App() {
           type: apiType,
           tag: selectedTag,
           q: debouncedQuery,
+          includeStats: false,
         }),
         fetchTags(),
       ]);
+      if (seq !== feedSeqRef.current) return;
       setPosts(feedData.items);
       setNextCursor(feedData.nextCursor);
       setStats(tagData.stats);
       setTags(tagData.tags);
     } catch (err) {
+      if (seq !== feedSeqRef.current) return;
       const message = err instanceof Error ? err.message : '피드를 불러오지 못했습니다.';
       setFeedError(message);
       showToast(message, 'error');
     } finally {
-      setLoading(false);
+      if (seq === feedSeqRef.current) setLoading(false);
     }
   }, [activeTab, selectedTag, debouncedQuery, showToast]);
 
@@ -220,22 +220,8 @@ export function App() {
     if (url.pathname === '/admin') {
       url.pathname = '/';
     }
-    if (activeTab === 'note' || activeTab === 'news') {
-      url.searchParams.set('type', activeTab);
-    } else {
-      url.searchParams.delete('type');
-    }
-    if (selectedTag) {
-      url.searchParams.set('tag', selectedTag);
-    } else {
-      url.searchParams.delete('tag');
-    }
-    if (debouncedQuery.trim()) {
-      url.searchParams.set('q', debouncedQuery.trim());
-    } else {
-      url.searchParams.delete('q');
-    }
-    window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+    const qs = buildFeedSearchParams(activeTab, selectedTag, debouncedQuery).toString();
+    window.history.replaceState(null, '', `${url.pathname}${qs ? `?${qs}` : ''}`);
   }, [activeTab, selectedTag, debouncedQuery, detailPost]);
 
   const handleTrackView = useCallback(
@@ -249,10 +235,10 @@ export function App() {
         setDetailPost((prev) =>
           prev && prev.id === id ? { ...prev, viewCount: nextViews } : prev
         );
-        void refreshTags();
+        scheduleStatsRefresh();
       })();
     },
-    [refreshTags]
+    [scheduleStatsRefresh]
   );
 
   // Handle initial /p/:id permalink
@@ -269,21 +255,71 @@ export function App() {
     })();
   }, [initial.detailId, handleTrackView, showToast]);
 
-  const handleOpenDetail = (post: PostItem) => {
-    setDetailPost(post);
-    handleTrackView(post.id);
-    window.history.pushState(null, '', `/p/${post.id}`);
-  };
+  // 브라우저 뒤로/앞으로: 히스토리 URL에 맞춰 상세 모달을 열고 닫는다.
+  useEffect(() => {
+    const onPopState = () => {
+      const route = readInitialRoute();
+      if (route.detailId) {
+        if (detailPostRef.current?.id === route.detailId) return;
+        void (async () => {
+          try {
+            const { item } = await fetchPostDetail(route.detailId!);
+            if (detailPostRef.current?.id !== route.detailId) {
+              setDetailPost(item);
+              handleTrackView(item.id);
+            }
+          } catch {
+            showToast('요청한 포스트를 찾을 수 없습니다.', 'error');
+          }
+        })();
+      } else if (detailPostRef.current) {
+        setDetailPost(null);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [handleTrackView, showToast]);
 
-  const handleCloseDetail = () => {
+  const handleOpenDetail = useCallback(
+    (post: PostItem) => {
+      setDetailPost(post);
+      handleTrackView(post.id);
+      window.history.pushState(null, '', `/p/${post.id}`);
+    },
+    [handleTrackView]
+  );
+
+  const handleCloseDetail = useCallback(() => {
     setDetailPost(null);
     const url = new URL(window.location.href);
     url.pathname = '/';
     window.history.pushState(null, '', `${url.pathname}${url.search}`);
-  };
+  }, []);
+
+  const handleSelectTagToggle = useCallback((slug: string) => {
+    setSelectedTag((prev) => (prev === slug ? null : slug));
+  }, []);
+
+  const handleSelectTagFromDetail = useCallback((slug: string) => {
+    setSelectedTag(slug);
+  }, []);
+
+  const handleOpenMedia = useCallback(
+    (item: PostItem, mediaList: PostMedia[], idx: number) => {
+      handleTrackView(item.id);
+      setLightboxState({ mediaList, index: idx });
+    },
+    [handleTrackView]
+  );
+
+  const handleEditPost = useCallback((item: PostItem) => {
+    setEditingPost(item);
+  }, []);
 
   const handleLoadMore = async () => {
-    if (!nextCursor || loadingMore) return;
+    if (!nextCursor || loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    const seq = feedSeqRef.current;
     setLoadingMore(true);
     try {
       const apiType = activeTab === 'note' || activeTab === 'news' ? activeTab : 'all';
@@ -292,12 +328,17 @@ export function App() {
         tag: selectedTag,
         q: debouncedQuery,
         cursor: nextCursor,
+        includeStats: false,
       });
+      // 응답 대기 중 필터가 바뀌어 새 피드가 로드됐다면 낡은 페이지를 덧붙이지 않는다.
+      if (seq !== feedSeqRef.current) return;
       setPosts((prev) => [...prev, ...res.items]);
       setNextCursor(res.nextCursor);
     } catch (err) {
+      if (seq !== feedSeqRef.current) return;
       showToast(err instanceof Error ? err.message : '추가 로드 실패', 'error');
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
     }
   };
@@ -317,34 +358,43 @@ export function App() {
     }
   };
 
-  const handleShare = async (post: PostItem) => {
-    const shareUrl = `${siteOrigin}/p/${post.id}`;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast('퍼머링크를 복사했습니다.', 'success');
-    } catch {
-      showToast(shareUrl);
-    }
-  };
+  const handleShare = useCallback(
+    async (post: PostItem) => {
+      const shareUrl = `${siteOrigin}/p/${post.id}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('퍼머링크를 복사했습니다.', 'success');
+      } catch {
+        showToast(shareUrl);
+      }
+    },
+    [siteOrigin, showToast]
+  );
 
-  const handleToggleBookmark = (id: string) => {
-    const added = toggleBookmark(id);
-    showToast(added ? '저장함에 추가했습니다.' : '저장함에서 제거했습니다.', 'success');
-  };
+  const handleToggleBookmark = useCallback(
+    (id: string) => {
+      const added = toggleBookmark(id);
+      showToast(added ? '저장함에 추가했습니다.' : '저장함에서 제거했습니다.', 'success');
+    },
+    [toggleBookmark, showToast]
+  );
 
-  const handleTogglePin = async (post: PostItem) => {
-    try {
-      const { item } = await togglePinPost(post.id);
-      showToast(item.isPinned ? '상단에 고정했습니다.' : '고정을 해제했습니다.', 'success');
-      await loadFeed();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : '고정 변경 실패', 'error');
-    }
-  };
+  const handleTogglePin = useCallback(
+    async (post: PostItem) => {
+      try {
+        const { item } = await togglePinPost(post.id);
+        showToast(item.isPinned ? '상단에 고정했습니다.' : '고정을 해제했습니다.', 'success');
+        await loadFeed();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : '고정 변경 실패', 'error');
+      }
+    },
+    [loadFeed, showToast]
+  );
 
-  const handleDeletePost = (post: PostItem) => {
+  const handleDeletePost = useCallback((post: PostItem) => {
     setDeleteTarget(post);
-  };
+  }, []);
 
   const confirmDeletePost = async () => {
     if (!deleteTarget || deletingPost) return;
@@ -401,6 +451,7 @@ export function App() {
       <a href="#main-feed" className="skip-link">
         본문으로 건너뛰기
       </a>
+      <h1 className="sr-only">FeedLog (@yunyun) — Note + News 아카이브</h1>
       <AmbientBackground />
 
       <div className="app-shell">
@@ -441,15 +492,17 @@ export function App() {
           />
 
           {isAdmin && (
-            <ComposerCard
-              existingTags={tags}
-              mediaOrigin={mediaOrigin}
-              onNotify={showToast}
-              onSaved={() => {
-                showToast('새 피드를 게시했습니다.', 'success');
-                void loadFeed();
-              }}
-            />
+            <Suspense fallback={null}>
+              <ComposerCard
+                existingTags={tags}
+                mediaOrigin={mediaOrigin}
+                onNotify={showToast}
+                onSaved={() => {
+                  showToast('새 피드를 게시했습니다.', 'success');
+                  void loadFeed();
+                }}
+              />
+            </Suspense>
           )}
 
           {loading || (activeTab === 'bookmarks' && loadingBookmarks) ? (
@@ -505,19 +558,14 @@ export function App() {
                   isBookmarked={isBookmarked(post.id)}
                   isAdmin={isAdmin}
                   onOpenDetail={handleOpenDetail}
-                  onSelectTag={(slug) =>
-                    setSelectedTag((prev) => (prev === slug ? null : slug))
-                  }
+                  onSelectTag={handleSelectTagToggle}
                   onToggleBookmark={handleToggleBookmark}
-                  onShare={(item) => void handleShare(item)}
+                  onShare={handleShare}
                   onTrackView={handleTrackView}
-                  onOpenMedia={(item, mediaList, idx) => {
-                    handleTrackView(item.id);
-                    setLightboxState({ mediaList, index: idx });
-                  }}
-                  onEdit={(item) => setEditingPost(item)}
-                  onTogglePin={(item) => void handleTogglePin(item)}
-                  onDelete={(item) => void handleDeletePost(item)}
+                  onOpenMedia={handleOpenMedia}
+                  onEdit={handleEditPost}
+                  onTogglePin={handleTogglePin}
+                  onDelete={handleDeletePost}
                 />
               ))}
 
@@ -555,157 +603,78 @@ export function App() {
       )}
 
       {detailPost && (
-        <PostDetailModal
-          post={detailPost}
-          mediaOrigin={mediaOrigin}
-          isBookmarked={isBookmarked(detailPost.id)}
-          suspended={Boolean(lightboxState)}
-          onClose={handleCloseDetail}
-          onSelectTag={(slug) => setSelectedTag(slug)}
-          onToggleBookmark={handleToggleBookmark}
-          onShare={(item) => void handleShare(item)}
-          onOpenMedia={(item, mediaList, idx) => {
-            handleTrackView(item.id);
-            setLightboxState({ mediaList, index: idx });
-          }}
-        />
+        <Suspense fallback={null}>
+          <PostDetailModal
+            post={detailPost}
+            mediaOrigin={mediaOrigin}
+            isBookmarked={isBookmarked(detailPost.id)}
+            suspended={Boolean(lightboxState)}
+            onClose={handleCloseDetail}
+            onSelectTag={handleSelectTagFromDetail}
+            onToggleBookmark={handleToggleBookmark}
+            onShare={handleShare}
+            onOpenMedia={handleOpenMedia}
+          />
+        </Suspense>
       )}
 
       {editingPost && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="포스트 수정"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setEditingPost(null);
-          }}
-        >
-          <div className="glass-panel-strong modal-panel" ref={editModalRef} tabIndex={-1}>
-            <div className="modal-header">
-              <h2 className="modal-title">포스트 수정</h2>
-              <button
-                type="button"
-                className="glass-btn icon-square-btn"
-                onClick={() => setEditingPost(null)}
-                aria-label="닫기"
-              >
-                <CloseIcon />
-              </button>
-            </div>
-            <ComposerCard
-              existingTags={tags}
-              mediaOrigin={mediaOrigin}
-              initialPost={editingPost}
-              onNotify={showToast}
-              onCancel={() => setEditingPost(null)}
-              onSaved={(updated) => {
-                setEditingPost(null);
-                setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-                setBookmarkPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-                if (detailPost?.id === updated.id) setDetailPost(updated);
-                showToast('포스트를 수정했습니다.', 'success');
-                void refreshTags();
-              }}
-            />
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <EditPostModal
+            post={editingPost}
+            existingTags={tags}
+            mediaOrigin={mediaOrigin}
+            onClose={() => setEditingPost(null)}
+            onNotify={showToast}
+            onSaved={(updated) => {
+              setEditingPost(null);
+              setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+              setBookmarkPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+              if (detailPost?.id === updated.id) setDetailPost(updated);
+              showToast('포스트를 수정했습니다.', 'success');
+              void refreshTags();
+            }}
+          />
+        </Suspense>
       )}
 
       {deleteTarget && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="포스트 삭제 확인"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !deletingPost) setDeleteTarget(null);
-          }}
-        >
-          <div
-            className="glass-panel-strong modal-panel modal-panel--narrow"
-            ref={deleteModalRef}
-            tabIndex={-1}
-          >
-            <div className="modal-header">
-              <h2 className="modal-title">포스트 삭제</h2>
-              <button
-                type="button"
-                className="glass-btn icon-square-btn"
-                onClick={() => setDeleteTarget(null)}
-                aria-label="닫기"
-                disabled={deletingPost}
-              >
-                <CloseIcon />
-              </button>
-            </div>
-            <p className="modal-text">
-              이 포스트와 첨부 이미지를 영구 삭제할까요? 삭제하면 되돌릴 수 없습니다.
-            </p>
-            <div className="modal-actions">
-              <button
-                type="button"
-                className="glass-btn"
-                onClick={() => setDeleteTarget(null)}
-                disabled={deletingPost}
-              >
-                취소
-              </button>
-              <button
-                type="button"
-                className="glass-btn btn-danger"
-                onClick={() => void confirmDeletePost()}
-                disabled={deletingPost}
-              >
-                {deletingPost ? '삭제 중...' : '삭제'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteConfirmModal
+          deleting={deletingPost}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={() => void confirmDeletePost()}
+        />
       )}
 
       {lightboxState && (
-        <ImageLightbox
-          mediaList={lightboxState.mediaList}
-          index={lightboxState.index}
-          mediaOrigin={mediaOrigin}
-          onChangeIndex={(next) =>
-            setLightboxState((prev) => (prev ? { ...prev, index: next } : null))
-          }
-          onClose={() => setLightboxState(null)}
-        />
+        <Suspense fallback={null}>
+          <ImageLightbox
+            mediaList={lightboxState.mediaList}
+            index={lightboxState.index}
+            mediaOrigin={mediaOrigin}
+            onChangeIndex={(next) =>
+              setLightboxState((prev) => (prev ? { ...prev, index: next } : null))
+            }
+            onClose={() => setLightboxState(null)}
+          />
+        </Suspense>
       )}
 
       {showLoginModal && (
-        <AdminLoginModal
-          onSuccess={() => {
-            setIsAdmin(true);
-            setShowLoginModal(false);
-            showToast('어드민으로 로그인했습니다.', 'success');
-          }}
-          onClose={() => setShowLoginModal(false)}
-        />
+        <Suspense fallback={null}>
+          <AdminLoginModal
+            onSuccess={() => {
+              setIsAdmin(true);
+              setShowLoginModal(false);
+              showToast('어드민으로 로그인했습니다.', 'success');
+            }}
+            onClose={() => setShowLoginModal(false)}
+          />
+        </Suspense>
       )}
 
       {toastMessage && (
-        <div
-          key={toastKey}
-          className={`toast-pill toast-pill--${toastVariant}`}
-          style={{ animationDuration: `${toastDurationMs}ms` }}
-          role={toastVariant === 'error' ? 'alert' : 'status'}
-          aria-live={toastVariant === 'error' ? 'assertive' : 'polite'}
-        >
-          <span className="toast-icon" aria-hidden="true">
-            {toastVariant === 'success' ? (
-              <CheckIcon width={16} height={16} />
-            ) : toastVariant === 'error' ? (
-              <AlertIcon width={16} height={16} />
-            ) : (
-              <InfoIcon width={16} height={16} />
-            )}
-          </span>
-          <span>{toastMessage}</span>
-        </div>
+        <Toast key={toastKey} message={toastMessage} variant={toastVariant} durationMs={toastDurationMs} />
       )}
       </div>
     </>

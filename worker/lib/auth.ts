@@ -151,8 +151,16 @@ export function checkLoginRateLimit(ip: string): { allowed: boolean; retryAfterS
   return { allowed: true };
 }
 
+function pruneExpiredAttempts(now: number): void {
+  if (failedAttempts.size < 1000) return;
+  for (const [key, value] of failedAttempts) {
+    if (now > value.resetAt) failedAttempts.delete(key);
+  }
+}
+
 export function recordLoginFailure(ip: string): void {
   const now = Date.now();
+  pruneExpiredAttempts(now);
   const entry = failedAttempts.get(ip);
   if (!entry || now > entry.resetAt) {
     failedAttempts.set(ip, { count: 1, resetAt: now + LOCK_WINDOW_MS });

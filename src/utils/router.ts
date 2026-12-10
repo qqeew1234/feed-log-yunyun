@@ -1,0 +1,52 @@
+import type { FeedTab } from '../components/LeftFloatingRail.tsx';
+
+export interface InitialRoute {
+  tab: FeedTab;
+  tag: string | null;
+  q: string;
+  detailId: string | null;
+  openAdmin: boolean;
+}
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+export function readInitialRoute(): InitialRoute {
+  if (typeof window === 'undefined') {
+    return { tab: 'all', tag: null, q: '', detailId: null, openAdmin: false };
+  }
+  const url = new URL(window.location.href);
+  const path = url.pathname;
+  const detailMatch = path.match(/^\/p\/([^/]+)$/);
+  const typeParam = url.searchParams.get('type');
+  const tab: FeedTab = typeParam === 'note' || typeParam === 'news' ? typeParam : 'all';
+
+  return {
+    tab,
+    tag: url.searchParams.get('tag'),
+    q: url.searchParams.get('q') ?? '',
+    detailId: detailMatch ? safeDecode(detailMatch[1]) : null,
+    openAdmin: path === '/admin',
+  };
+}
+
+/** 피드 필터 상태를 URL 쿼리 파라미터로 변환한다 (bookmarks 탭은 파라미터 없음). */
+export function buildFeedSearchParams(tab: FeedTab, tag: string | null, query: string): URLSearchParams {
+  const params = new URLSearchParams();
+  if (tab === 'note' || tab === 'news') {
+    params.set('type', tab);
+  }
+  if (tag) {
+    params.set('tag', tag);
+  }
+  const trimmed = query.trim();
+  if (trimmed) {
+    params.set('q', trimmed);
+  }
+  return params;
+}

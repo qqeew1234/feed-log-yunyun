@@ -1,9 +1,13 @@
-import { useState, type ReactNode } from 'react';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { Suspense, lazy, memo, useState, type ReactNode } from 'react';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia } from '../../shared/types.ts';
 import { formatCompactCount, formatFullDateTime, formatRelativeTime } from '../utils/format.ts';
+
+// react-markdown/remark-gfm은 무거운 파서라 초기 번들에서 분리한다.
+// 청크가 도착하기 전에는 본문을 평문으로 먼저 보여주고 도착 즉시 마크다운으로 교체한다.
+const MarkdownBody = lazy(() =>
+  import('./MarkdownBody.tsx').then((m) => ({ default: m.MarkdownBody }))
+);
 import {
   BookmarkIcon,
   ChevronRightIcon,
@@ -58,7 +62,7 @@ function HighlightedText({ text, query }: { text: string; query?: string }) {
 
 const MAX_VISIBLE_TAGS = 5;
 
-export function FeedCard({
+function FeedCardBase({
   post,
   mediaOrigin,
   selectedTag,
@@ -127,9 +131,15 @@ export function FeedCard({
       )}
 
       {post.body && (
-        <div className={`feed-card-body markdown-prose ${isLongNote ? 'is-clamped' : ''}`}>
-          <Markdown remarkPlugins={[remarkGfm]}>{post.body}</Markdown>
-        </div>
+        <Suspense
+          fallback={
+            <div className={`feed-card-body markdown-prose ${isLongNote ? 'is-clamped' : ''}`}>{post.body}</div>
+          }
+        >
+          <MarkdownBody className={`feed-card-body markdown-prose ${isLongNote ? 'is-clamped' : ''}`}>
+            {post.body}
+          </MarkdownBody>
+        </Suspense>
       )}
 
       {(isLongNote || post.type === 'note') && (
@@ -155,6 +165,8 @@ export function FeedCard({
             <img
               src={post.linkImage}
               alt={post.linkTitle || ''}
+              width={1200}
+              height={675}
               className="link-preview-thumb"
               loading="lazy"
               decoding="async"
@@ -189,6 +201,8 @@ export function FeedCard({
               <img
                 src={buildMediaUrl(m.r2Key, m.mimeType, 'feed', mediaOrigin)}
                 alt={m.alt || ''}
+                width={960}
+                height={600}
                 loading="lazy"
                 decoding="async"
                 onLoad={(e) => e.currentTarget.classList.add('is-loaded')}
@@ -281,3 +295,6 @@ export function FeedCard({
     </article>
   );
 }
+
+/** 검색어 입력 등 부모 리렌더 시 본문/이미지를 재파싱하지 않도록 메모이제이션한다. */
+export const FeedCard = memo(FeedCardBase);

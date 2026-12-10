@@ -80,6 +80,9 @@ export function ImageLightbox({
         <img
           src={buildMediaUrl(current.r2Key, current.mimeType, 'full', mediaOrigin)}
           alt={current.alt || ''}
+          width={1600}
+          height={1200}
+          decoding="async"
           className="lightbox-img"
         />
         {current.alt && <figcaption className="lightbox-caption">{current.alt}</figcaption>}

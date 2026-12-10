@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useEscape } from '../hooks/useEscape.ts';
 import { useModal } from '../hooks/useModal.ts';
 import { loginAdmin } from '../services/api.ts';
 import { CloseIcon, LockIcon } from './Icons.tsx';
@@ -14,13 +15,7 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
   const [submitting, setSubmitting] = useState(false);
   const panelRef = useModal<HTMLFormElement>(true);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscape(true, onClose);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

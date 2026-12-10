@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { buildMediaUrl } from '../shared/media.ts';
-import type { AppConfig, PostType } from '../shared/types.ts';
+import type { AppConfig } from '../shared/types.ts';
 import type { Env } from './env.d.ts';
 import {
   buildClearSessionCookie,
@@ -24,7 +24,9 @@ import {
   togglePostPin,
 } from './lib/posts.ts';
 import { generateRssXml } from './lib/rss.ts';
+import { generateSitemapXml } from './lib/sitemap.ts';
 import { fetchRankedTags } from './lib/tags.ts';
+import { detectImageMime, parseSavePayload } from './lib/validation.ts';
 
 const ALLOWED_IMAGE_MIME_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -37,6 +39,48 @@ const ALLOWED_IMAGE_MIME_TYPES: Record<string, string> = {
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10MB
 
 const app = new Hono<{ Bindings: Env }>();
+
+// 전역 보안 헤더: 정적 자산은 public/_headers, 워커 경유 응답(API·SSR·RSS·폴백)은 여기서 적용한다.
+// script-src 해시는 index.html 인라인 테마 스크립트의 SHA-256 (내용 변경 시 재계산 필요).
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' https://yunyun.page 'sha256-wzE9AatsE/m2PPLKWT8TJFBR55PncnEGh/xltblKdV4='",
+  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "font-src 'self' https://cdn.jsdelivr.net data:",
+  "img-src 'self' https: data: blob:",
+  // nav.js(yunyun.page)가 projects.json을 fetch하므로 connect-src에 명시. iframe은 사용하지 않아 frame-src 미지정(default-src로 제한).
+  "connect-src 'self' https://yunyun.page",
+  "media-src 'self' https:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+].join('; ');
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'Content-Security-Policy': CONTENT_SECURITY_POLICY,
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+};
+
+app.use('*', async (c, next) => {
+  await next();
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!c.res.headers.has(name)) {
+      c.res.headers.set(name, value);
+    }
+  }
+});
+
+app.onError((err, c) => {
+  console.error(err);
+  return c.json({ error: '서버 오류가 발생했습니다.' }, 500);
+});
 
 function getAppConfig(env: Env, requestUrl: string): AppConfig {
   const url = new URL(requestUrl);
@@ -60,16 +104,19 @@ app.get('/api/health', async (c) => {
     await c.env.DB.prepare('SELECT 1').first();
     return c.json({ ok: true, d1: true, r2: Boolean(c.env.MEDIA) });
   } catch (err) {
-    return c.json({ ok: false, error: err instanceof Error ? err.message : 'DB error' }, 500);
+    console.error(err);
+    return c.json({ ok: false, error: '데이터베이스 연결 오류' }, 500);
   }
 });
 
 app.get('/api/config', (c) => {
+  c.header('Cache-Control', 'public, max-age=300');
   return c.json(getAppConfig(c.env, c.req.url));
 });
 
 app.get('/api/auth/me', async (c) => {
   const isAdmin = await isAdminAuthenticated(c);
+  c.header('Cache-Control', 'private, no-store');
   return c.json({ isAdmin });
 });
 
@@ -100,6 +147,9 @@ app.post('/api/auth/login', async (c) => {
   if (!password) {
     return c.json({ error: '비밀번호를 입력해 주세요.' }, 400);
   }
+  if (password.length > 256) {
+    return c.json({ error: '비밀번호가 너무 깁니다.' }, 400);
+  }
 
   const matches = await timingSafeEqualString(password, adminPassword);
   if (!matches) {
@@ -110,11 +160,13 @@ app.post('/api/auth/login', async (c) => {
   clearLoginFailures(ip);
   const token = await createSessionToken(sessionSecret);
   c.header('Set-Cookie', buildSessionCookie(token, c.req.url));
+  c.header('Cache-Control', 'private, no-store');
   return c.json({ isAdmin: true });
 });
 
 app.post('/api/auth/logout', (c) => {
   c.header('Set-Cookie', buildClearSessionCookie(c.req.url));
+  c.header('Cache-Control', 'private, no-store');
   return c.json({ isAdmin: false });
 });
 
@@ -126,8 +178,10 @@ app.get('/api/posts', async (c) => {
   const cursor = c.req.query('cursor');
   const limitRaw = Number(c.req.query('limit') ?? 20);
   const limit = Number.isFinite(limitRaw) ? limitRaw : 20;
+  const includeStats = c.req.query('stats') !== '0';
 
-  const data = await listPosts(c.env.DB, { type, tag, q, cursor, limit });
+  const data = await listPosts(c.env.DB, { type, tag, q, cursor, limit, includeStats });
+  c.header('Cache-Control', 'private, no-store');
   return c.json(data);
 });
 
@@ -152,6 +206,7 @@ app.get('/api/tags', async (c) => {
     fetchRankedTags(c.env.DB),
     getArchiveStats(c.env.DB),
   ]);
+  c.header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
   return c.json({ tags, stats });
 });
 
@@ -208,7 +263,12 @@ app.post('/api/admin/link-preview', async (c) => {
 });
 
 app.post('/api/admin/media', async (c) => {
-  const formData = await c.req.formData();
+  let formData: FormData;
+  try {
+    formData = await c.req.formData();
+  } catch {
+    return c.json({ error: '잘못된 업로드 형식입니다.' }, 400);
+  }
   const file = formData.get('file');
   if (!(file instanceof File)) {
     return c.json({ error: '업로드할 이미지 파일이 필요합니다.' }, 400);
@@ -232,6 +292,10 @@ app.post('/api/admin/media', async (c) => {
   const alt = typeof formData.get('alt') === 'string' ? String(formData.get('alt')).slice(0, 180) : '';
 
   const bytes = await file.arrayBuffer();
+  if (detectImageMime(bytes) !== mimeType) {
+    return c.json({ error: '파일 내용이 선언된 이미지 형식과 일치하지 않습니다.' }, 400);
+  }
+
   await c.env.MEDIA.put(r2Key, bytes, {
     httpMetadata: {
       contentType: mimeType,
@@ -239,12 +303,18 @@ app.post('/api/admin/media', async (c) => {
     },
   });
 
-  await c.env.DB.prepare(
-    `INSERT INTO post_media (id, post_id, r2_key, mime_type, size_bytes, alt, sort_order)
-     VALUES (?, NULL, ?, ?, ?, ?, 0)`
-  )
-    .bind(id, r2Key, mimeType, file.size, alt)
-    .run();
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO post_media (id, post_id, r2_key, mime_type, size_bytes, alt, sort_order)
+       VALUES (?, NULL, ?, ?, ?, ?, 0)`
+    )
+      .bind(id, r2Key, mimeType, file.size, alt)
+      .run();
+  } catch (err) {
+    console.error(err);
+    await c.env.MEDIA.delete(r2Key).catch(() => {});
+    return c.json({ error: '이미지 메타데이터 저장에 실패했습니다.' }, 500);
+  }
 
   return c.json(
     {
@@ -275,72 +345,6 @@ app.delete('/api/admin/media/:id', async (c) => {
   return c.json({ deleted: true });
 });
 
-function parseSavePayload(raw: unknown): {
-  ok: true;
-  data: {
-    type: PostType;
-    title: string | null;
-    body: string;
-    linkUrl: string | null;
-    linkTitle: string | null;
-    linkDescription: string | null;
-    linkImage: string | null;
-    linkDomain: string | null;
-    isPinned: boolean;
-    tags: string[];
-    media: { id: string; alt?: string }[];
-  };
-} | { ok: false; error: string } {
-  if (!raw || typeof raw !== 'object') {
-    return { ok: false, error: '잘못된 요청 본문입니다.' };
-  }
-  const obj = raw as Record<string, unknown>;
-  const type = obj.type === 'note' || obj.type === 'news' ? obj.type : null;
-  if (!type) {
-    return { ok: false, error: 'type은 note 또는 news여야 합니다.' };
-  }
-
-  const body = typeof obj.body === 'string' ? obj.body.trim() : '';
-  const linkUrl = typeof obj.linkUrl === 'string' && obj.linkUrl.trim() ? obj.linkUrl.trim() : null;
-  if (!body && !linkUrl) {
-    return { ok: false, error: '본문 또는 링크 URL 중 하나는 반드시 입력해야 합니다.' };
-  }
-
-  const title = typeof obj.title === 'string' && obj.title.trim() ? obj.title.trim() : null;
-  if (type === 'note' && !title && !body) {
-    return { ok: false, error: 'Note 제목 또는 본문을 입력해 주세요.' };
-  }
-
-  const tags = Array.isArray(obj.tags)
-    ? obj.tags.filter((t): t is string => typeof t === 'string')
-    : [];
-
-  const media = Array.isArray(obj.media)
-    ? obj.media
-        .filter(
-          (m): m is { id: string; alt?: string } =>
-            Boolean(m && typeof m === 'object' && typeof (m as { id?: unknown }).id === 'string')
-        )
-        .slice(0, 4)
-    : [];
-
-  return {
-    ok: true,
-    data: {
-      type,
-      title,
-      body: body || linkUrl || '',
-      linkUrl,
-      linkTitle: typeof obj.linkTitle === 'string' ? obj.linkTitle : null,
-      linkDescription: typeof obj.linkDescription === 'string' ? obj.linkDescription : null,
-      linkImage: typeof obj.linkImage === 'string' ? obj.linkImage : null,
-      linkDomain: typeof obj.linkDomain === 'string' ? obj.linkDomain : null,
-      isPinned: Boolean(obj.isPinned),
-      tags,
-      media,
-    },
-  };
-}
 
 app.post('/api/admin/posts', async (c) => {
   let raw: unknown;
@@ -355,8 +359,13 @@ app.post('/api/admin/posts', async (c) => {
     return c.json({ error: parsed.error }, 400);
   }
 
-  const item = await savePost(c.env.DB, c.env.MEDIA, parsed.data);
-  return c.json({ item }, 201);
+  try {
+    const item = await savePost(c.env.DB, c.env.MEDIA, parsed.data);
+    return c.json({ item }, 201);
+  } catch (err) {
+    console.error(err);
+    return c.json({ error: '포스트 저장에 실패했습니다.' }, 500);
+  }
 });
 
 app.patch('/api/admin/posts/:id', async (c) => {
@@ -376,7 +385,12 @@ app.patch('/api/admin/posts/:id', async (c) => {
     const item = await savePost(c.env.DB, c.env.MEDIA, parsed.data, c.req.param('id'));
     return c.json({ item });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : '수정 실패' }, 404);
+    console.error(err);
+    const message = err instanceof Error ? err.message : '';
+    if (message.includes('수정할 포스트를 찾을 수 없습니다')) {
+      return c.json({ error: '포스트를 찾을 수 없습니다.' }, 404);
+    }
+    return c.json({ error: '포스트 수정에 실패했습니다.' }, 500);
   }
 });
 
@@ -396,6 +410,20 @@ app.delete('/api/admin/posts/:id', async (c) => {
   return c.json({ deleted: true });
 });
 
+app.get('/sitemap.xml', async (c) => {
+  const cfg = getAppConfig(c.env, c.req.url);
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, updated_at AS updatedAt FROM posts ORDER BY updated_at DESC, id DESC LIMIT 5000`
+  ).all<{ id: string; updatedAt: string }>();
+  const xml = generateSitemapXml(results ?? [], cfg.siteOrigin);
+  return new Response(xml, {
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+    },
+  });
+});
+
 app.get('/rss.xml', async (c) => {
   const cfg = getAppConfig(c.env, c.req.url);
   const { items } = await listPosts(c.env.DB, { type: 'all', limit: 30 });
@@ -403,24 +431,17 @@ app.get('/rss.xml', async (c) => {
   return new Response(xml, {
     headers: {
       'Content-Type': 'application/rss+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=300',
+      'Cache-Control': 'public, max-age=300, stale-while-revalidate=120',
     },
   });
 });
-
-function escapeAttr(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
 
 app.get('/p/:id', async (c) => {
   const assetRes = await c.env.ASSETS.fetch(new Request(new URL('/', c.req.url).toString(), c.req.raw));
   const post = await getPostById(c.env.DB, c.req.param('id'));
   if (!post) {
-    return assetRes;
+    // 소프트 404 방지: 본문은 SPA 셸을 유지하되 상태 코드는 404로 반환
+    return new Response(assetRes.body, { status: 404, headers: assetRes.headers });
   }
 
   const cfg = getAppConfig(c.env, c.req.url);
@@ -430,42 +451,46 @@ app.get('/p/:id', async (c) => {
       ? `${post.linkTitle} — FeedLog`
       : `FeedLog (${post.type === 'note' ? 'Note' : 'News'})`;
 
-  const description = (post.body || post.linkDescription || '').replace(/\s+/g, ' ').slice(0, 180);
+  const description = [...(post.body || post.linkDescription || '').replace(/\s+/g, ' ').trim()]
+    .slice(0, 180)
+    .join('');
   const firstMedia = post.media[0];
   const ogImage = firstMedia
     ? buildMediaUrl(firstMedia.r2Key, firstMedia.mimeType, 'feed', cfg.mediaOrigin)
     : post.linkImage || `${cfg.siteOrigin}/og-default.png`;
   const canonicalUrl = `${cfg.siteOrigin}/p/${post.id}`;
 
+  // HTMLRewriter는 setAttribute/setInnerContent(기본 텍스트 모드) 값을 직렬화 시 이스케이프하므로
+  // 사전 이스케이프하면 이중 인코딩(& → &amp;amp;)이 발생한다. 원본 값을 그대로 전달한다.
   const transformed = new HTMLRewriter()
     .on('title', {
       element(el) {
         el.setInnerContent(pageTitle);
       },
     })
-    .on('meta[property="og:title"]', {
+    .on('meta[property="og:title"], meta[name="twitter:title"]', {
       element(el) {
-        el.setAttribute('content', escapeAttr(pageTitle));
+        el.setAttribute('content', pageTitle);
       },
     })
-    .on('meta[property="og:description"], meta[name="description"]', {
+    .on('meta[property="og:description"], meta[name="description"], meta[name="twitter:description"]', {
       element(el) {
-        el.setAttribute('content', escapeAttr(description));
+        el.setAttribute('content', description);
       },
     })
     .on('meta[property="og:url"]', {
       element(el) {
-        el.setAttribute('content', escapeAttr(canonicalUrl));
+        el.setAttribute('content', canonicalUrl);
       },
     })
-    .on('meta[property="og:image"]', {
+    .on('meta[property="og:image"], meta[name="twitter:image"]', {
       element(el) {
-        el.setAttribute('content', escapeAttr(ogImage));
+        el.setAttribute('content', ogImage);
       },
     })
     .on('link[rel="canonical"]', {
       element(el) {
-        el.setAttribute('href', escapeAttr(canonicalUrl));
+        el.setAttribute('href', canonicalUrl);
       },
     })
     .transform(assetRes);
@@ -473,8 +498,23 @@ app.get('/p/:id', async (c) => {
   return transformed;
 });
 
-app.all('*', (c) => {
-  return c.env.ASSETS.fetch(c.req.raw);
+app.all('/api/*', (c) => {
+  return c.json({ error: '요청한 API를 찾을 수 없습니다.' }, 404);
+});
+
+app.all('*', async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  const path = c.req.path;
+  const isAppRoute = path === '/' || path === '/admin' || path.startsWith('/p/');
+  const isHtml = (res.headers.get('content-type') ?? '').includes('text/html');
+  // SPA 폴백으로 서빙되는 알 수 없는 경로에는 404 상태를 부여 (소프트 404 방지)
+  if (!isAppRoute && isHtml && res.status === 200) {
+    if (c.req.method === 'GET') {
+      return new Response(res.body, { status: 404, headers: res.headers });
+    }
+    return new Response(null, { status: 404, headers: res.headers });
+  }
+  return res;
 });
 
 export default app;

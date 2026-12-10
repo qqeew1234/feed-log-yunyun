@@ -1,9 +1,8 @@
-import { useEffect } from 'react';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia } from '../../shared/types.ts';
+import { useEscape } from '../hooks/useEscape.ts';
 import { useModal } from '../hooks/useModal.ts';
+import { MarkdownBody } from './MarkdownBody.tsx';
 import { formatCompactCount, formatFullDateTime } from '../utils/format.ts';
 import {
   BookmarkIcon,
@@ -39,15 +38,7 @@ export function PostDetailModal({
   onOpenMedia,
 }: PostDetailModalProps) {
   const panelRef = useModal<HTMLDivElement>(!suspended);
-
-  useEffect(() => {
-    if (suspended) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, suspended]);
+  useEscape(!suspended, onClose);
 
   return (
     <div
@@ -67,7 +58,9 @@ export function PostDetailModal({
               {post.type === 'note' ? <FileTextIcon width={13} height={13} /> : <NewspaperIcon width={13} height={13} />}
               <span>{post.type === 'note' ? 'Note' : 'News'}</span>
             </span>
-            <span className="feed-time">{formatFullDateTime(post.createdAt)}</span>
+            <time className="feed-time" dateTime={post.createdAt}>
+              {formatFullDateTime(post.createdAt)}
+            </time>
             <span className="feed-meta-views">
               <EyeIcon width={14} height={14} />
               <span>{formatCompactCount(post.viewCount)}</span>
@@ -86,9 +79,7 @@ export function PostDetailModal({
 
         {post.title && <h2 className="modal-detail-title">{post.title}</h2>}
 
-        <div className="feed-card-body markdown-prose">
-          <Markdown remarkPlugins={[remarkGfm]}>{post.body}</Markdown>
-        </div>
+        <MarkdownBody className="feed-card-body markdown-prose">{post.body}</MarkdownBody>
 
         {post.linkUrl && (
           <a
@@ -101,6 +92,8 @@ export function PostDetailModal({
               <img
                 src={post.linkImage}
                 alt={post.linkTitle || ''}
+                width={1200}
+                height={675}
                 className="link-preview-thumb"
                 loading="lazy"
                 decoding="async"
@@ -133,6 +126,8 @@ export function PostDetailModal({
                 <img
                   src={buildMediaUrl(m.r2Key, m.mimeType, 'feed', mediaOrigin)}
                   alt={m.alt || ''}
+                  width={960}
+                  height={600}
                   loading="lazy"
                   decoding="async"
                   onLoad={(e) => e.currentTarget.classList.add('is-loaded')}

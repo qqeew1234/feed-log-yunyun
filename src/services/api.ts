@@ -47,12 +47,15 @@ export function fetchFeed(params: {
   tag?: string | null;
   q?: string;
   cursor?: string | null;
+  /** false면 서버 통계 쿼리 생략 (호출자가 /api/tags stats를 쓰는 경우 중복 조회 방지) */
+  includeStats?: boolean;
 }): Promise<FeedResponse> {
   const search = new URLSearchParams();
   if (params.type !== 'all') search.set('type', params.type);
   if (params.tag) search.set('tag', params.tag);
   if (params.q?.trim()) search.set('q', params.q.trim());
   if (params.cursor) search.set('cursor', params.cursor);
+  if (params.includeStats === false) search.set('stats', '0');
   const qs = search.toString();
   return requestJson<FeedResponse>(`/api/posts${qs ? `?${qs}` : ''}`);
 }

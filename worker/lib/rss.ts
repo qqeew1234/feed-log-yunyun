@@ -1,13 +1,5 @@
 import type { PostItem } from '../../shared/types.ts';
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
+import { escapeXml } from './escape.ts';
 
 function buildItemTitle(post: PostItem): string {
   if (post.title) return post.title;

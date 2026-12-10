@@ -44,17 +44,27 @@ export interface ListPostsQuery {
   q?: string;
   cursor?: string;
   limit?: number;
+  /** false면 응답 stats를 0으로 채우고 통계 쿼리를 건너뜀 (호출자가 /api/tags로 별도 조회할 때) */
+  includeStats?: boolean;
 }
+
+const EMPTY_STATS: ArchiveStats = {
+  totalCount: 0,
+  noteCount: 0,
+  newsCount: 0,
+  totalViews: 0,
+  tagCount: 0,
+};
 
 export function generateId(length = 12): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, length);
 }
 
-function encodeCursor(row: { isPinned: number; createdAt: string; id: string }): string {
+export function encodeCursor(row: { isPinned: number; createdAt: string; id: string }): string {
   return `${row.isPinned}|${row.createdAt}|${row.id}`;
 }
 
-function decodeCursor(cursor: string | undefined): { isPinned: number; createdAt: string; id: string } | null {
+export function decodeCursor(cursor: string | undefined): { isPinned: number; createdAt: string; id: string } | null {
   if (!cursor) return null;
   const parts = cursor.split('|');
   if (parts.length !== 3) return null;
@@ -65,7 +75,7 @@ function decodeCursor(cursor: string | undefined): { isPinned: number; createdAt
   return { isPinned, createdAt, id };
 }
 
-function buildFtsMatchQuery(raw: string): string | null {
+export function buildFtsMatchQuery(raw: string): string | null {
   const tokens = raw
     .trim()
     .split(/\s+/)
@@ -190,7 +200,10 @@ export async function getPostById(db: D1Database, id: string): Promise<PostItem 
 }
 
 export async function listPosts(db: D1Database, query: ListPostsQuery): Promise<FeedResponse> {
-  const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
+  const rawLimit = query.limit ?? 20;
+  const limit = Number.isFinite(rawLimit)
+    ? Math.min(Math.max(Math.trunc(rawLimit), 1), 50)
+    : 20;
   const where: string[] = [];
   const params: unknown[] = [];
 
@@ -272,7 +285,7 @@ export async function listPosts(db: D1Database, query: ListPostsQuery): Promise<
 
   const [{ results }, stats] = await Promise.all([
     db.prepare(sql).bind(...params, limit + 1).all<PostRow>(),
-    getArchiveStats(db),
+    query.includeStats === false ? Promise.resolve(EMPTY_STATS) : getArchiveStats(db),
   ]);
 
   const rows = results ?? [];
@@ -290,24 +303,28 @@ export async function listPosts(db: D1Database, query: ListPostsQuery): Promise<
 
 async function syncPostFts(db: D1Database, postId: string): Promise<void> {
   const post = await getPostById(db, postId);
-  await db.prepare(`DELETE FROM posts_fts WHERE post_id = ?`).bind(postId).run();
-  if (!post) return;
+  if (!post) {
+    await db.prepare(`DELETE FROM posts_fts WHERE post_id = ?`).bind(postId).run();
+    return;
+  }
 
   const tagsText = post.tags.map((t) => `${t.name} ${t.slug}`).join(' ');
-  await db
-    .prepare(
-      `INSERT INTO posts_fts (post_id, title, body, link_title, link_domain, tags_text)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    )
-    .bind(
-      post.id,
-      post.title ?? '',
-      post.body,
-      post.linkTitle ?? '',
-      post.linkDomain ?? '',
-      tagsText
-    )
-    .run();
+  await db.batch([
+    db.prepare(`DELETE FROM posts_fts WHERE post_id = ?`).bind(postId),
+    db
+      .prepare(
+        `INSERT INTO posts_fts (post_id, title, body, link_title, link_domain, tags_text)
+         VALUES (?, ?, ?, ?, ?, ?)`
+      )
+      .bind(
+        post.id,
+        post.title ?? '',
+        post.body,
+        post.linkTitle ?? '',
+        post.linkDomain ?? '',
+        tagsText
+      ),
+  ]);
 }
 
 export async function savePost(
@@ -324,11 +341,11 @@ export async function savePost(
   const linkTitle = input.linkTitle?.trim() || null;
   const linkDescription = input.linkDescription?.trim() || null;
   const linkImage = input.linkImage?.trim() || null;
-  let linkDomain = input.linkDomain?.trim() || null;
-
-  if (linkUrl && !linkDomain) {
+  // linkDomain은 항상 linkUrl에서 도출한다 (저장 시점에도 위조·스테일 값 차단).
+  let linkDomain: string | null = null;
+  if (linkUrl) {
     try {
-      linkDomain = new URL(linkUrl).hostname.replace(/^www\./, '');
+      linkDomain = new URL(linkUrl).hostname.replace(/^www\./, '') || null;
     } catch {
       linkDomain = null;
     }
@@ -393,30 +410,44 @@ export async function savePost(
       .run();
   }
 
-  // Sync tags
+  // Sync tags: 태그 upsert(RETURNING id)를 배치로 일괄 실행 후 링크를 배치로 삽입
   const normalizedTags = normalizeTagList(input.tags ?? []);
   await db.prepare(`DELETE FROM post_tags WHERE post_id = ?`).bind(postId).run();
 
-  for (const tag of normalizedTags) {
-    await db
-      .prepare(
-        `INSERT INTO tags (name, slug, created_at)
-         VALUES (?, ?, ?)
-         ON CONFLICT(slug) DO NOTHING`
+  if (normalizedTags.length > 0) {
+    const upsertResults = await db.batch<{ id: number }>(
+      normalizedTags.map((tag) =>
+        db
+          .prepare(
+            `INSERT INTO tags (name, slug, created_at)
+             VALUES (?, ?, ?)
+             ON CONFLICT(slug) DO UPDATE SET slug = excluded.slug
+             RETURNING id`
+          )
+          .bind(tag.name, tag.slug, nowIso)
       )
-      .bind(tag.name, tag.slug, nowIso)
-      .run();
+    );
 
-    const tagRow = await db
-      .prepare(`SELECT id FROM tags WHERE slug = ?`)
-      .bind(tag.slug)
-      .first<{ id: number }>();
-
-    if (tagRow) {
-      await db
-        .prepare(`INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)`)
-        .bind(postId, tagRow.id)
-        .run();
+    const linkStatements: D1PreparedStatement[] = [];
+    for (let i = 0; i < normalizedTags.length; i++) {
+      let tagId: number | undefined = upsertResults[i]?.results?.[0]?.id;
+      if (tagId == null) {
+        const tagRow = await db
+          .prepare(`SELECT id FROM tags WHERE slug = ?`)
+          .bind(normalizedTags[i].slug)
+          .first<{ id: number }>();
+        tagId = tagRow?.id;
+      }
+      if (tagId != null) {
+        linkStatements.push(
+          db
+            .prepare(`INSERT OR IGNORE INTO post_tags (post_id, tag_id) VALUES (?, ?)`)
+            .bind(postId, tagId)
+        );
+      }
+    }
+    if (linkStatements.length > 0) {
+      await db.batch(linkStatements);
     }
   }
 
@@ -433,22 +464,24 @@ export async function savePost(
     const removed = (currentMedia ?? []).filter((m) => !incomingIds.has(m.id));
     if (removed.length > 0) {
       await bucket.delete(removed.map((m) => m.r2Key));
-      for (const item of removed) {
-        await db.prepare(`DELETE FROM post_media WHERE id = ?`).bind(item.id).run();
-      }
+      await db.batch(
+        removed.map((item) => db.prepare(`DELETE FROM post_media WHERE id = ?`).bind(item.id))
+      );
     }
   }
 
-  for (let i = 0; i < incomingMedia.length; i++) {
-    const item = incomingMedia[i];
-    await db
-      .prepare(
-        `UPDATE post_media
-         SET post_id = ?, sort_order = ?, alt = ?
-         WHERE id = ? AND (post_id IS NULL OR post_id = ?)`
+  if (incomingMedia.length > 0) {
+    await db.batch(
+      incomingMedia.map((item, i) =>
+        db
+          .prepare(
+            `UPDATE post_media
+             SET post_id = ?, sort_order = ?, alt = ?
+             WHERE id = ? AND (post_id IS NULL OR post_id = ?)`
+          )
+          .bind(postId, i, (item.alt ?? '').slice(0, 180), item.id, postId)
       )
-      .bind(postId, i, (item.alt ?? '').slice(0, 180), item.id, postId)
-      .run();
+    );
   }
 
   await syncPostFts(db, postId);
@@ -490,8 +523,13 @@ export async function deletePost(db: D1Database, bucket: R2Bucket, postId: strin
     await bucket.delete(mediaRows.map((m) => m.r2Key));
   }
 
-  await db.prepare(`DELETE FROM posts WHERE id = ?`).bind(postId).run();
-  await db.prepare(`DELETE FROM posts_fts WHERE post_id = ?`).bind(postId).run();
+  // FK CASCADE 여부와 무관하게 자식 행을 명시적으로 정리 (고아 행 방지)
+  await db.batch([
+    db.prepare(`DELETE FROM post_tags WHERE post_id = ?`).bind(postId),
+    db.prepare(`DELETE FROM post_media WHERE post_id = ?`).bind(postId),
+    db.prepare(`DELETE FROM posts_fts WHERE post_id = ?`).bind(postId),
+    db.prepare(`DELETE FROM posts WHERE id = ?`).bind(postId),
+  ]);
   return true;
 }
 

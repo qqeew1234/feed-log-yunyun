@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia, PostType, TagSummary } from '../../shared/types.ts';
 import {
@@ -11,6 +9,7 @@ import {
   uploadMediaFile,
 } from '../services/api.ts';
 import { AlertIcon, CloseIcon, ExternalLinkIcon, ImageIcon, LinkIcon, PinIcon } from './Icons.tsx';
+import { MarkdownBody } from './MarkdownBody.tsx';
 
 interface ComposerCardProps {
   existingTags: TagSummary[];
@@ -322,9 +321,11 @@ export function ComposerCard({
       )}
 
       {notePreview && type === 'note' ? (
-        <div className="glass-field markdown-prose composer-preview-field">
-          {body.trim() ? <Markdown remarkPlugins={[remarkGfm]}>{body}</Markdown> : '미리볼 내용이 없습니다.'}
-        </div>
+        body.trim() ? (
+          <MarkdownBody className="glass-field markdown-prose composer-preview-field">{body}</MarkdownBody>
+        ) : (
+          <div className="glass-field markdown-prose composer-preview-field">미리볼 내용이 없습니다.</div>
+        )
       ) : (
         <>
           <textarea
@@ -395,7 +396,7 @@ export function ComposerCard({
       {linkUrl.trim() && (linkTitle || linkDomain) && (
         <div className="link-preview-card link-preview-card--compact is-static">
           {linkImage && (
-            <img src={linkImage} alt="" className="link-preview-thumb" />
+            <img src={linkImage} alt="" width={1200} height={675} className="link-preview-thumb" />
           )}
           <div className="link-preview-body">
             <div className="link-preview-head-row">
@@ -500,6 +501,10 @@ export function ComposerCard({
               <img
                 src={buildMediaUrl(m.r2Key, m.mimeType, 'feed', mediaOrigin)}
                 alt={m.alt || '첨부 이미지'}
+                width={960}
+                height={600}
+                loading="lazy"
+                decoding="async"
               />
               <button
                 type="button"
@@ -509,6 +514,19 @@ export function ComposerCard({
               >
                 <CloseIcon width={14} height={14} />
               </button>
+              <input
+                type="text"
+                className="composer-media-alt"
+                value={m.alt || ''}
+                maxLength={180}
+                placeholder="대체 텍스트 (선택)"
+                aria-label="이미지 대체 텍스트"
+                onChange={(e) =>
+                  setMedia((prev) =>
+                    prev.map((item) => (item.id === m.id ? { ...item, alt: e.target.value } : item))
+                  )
+                }
+              />
             </div>
           ))}
         </div>
