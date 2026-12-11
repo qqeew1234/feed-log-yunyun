@@ -134,9 +134,12 @@ describe('security headers middleware', () => {
     const res = await app.request('http://localhost/api/config', {}, env);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
-    // nav.js(yunyun.page) 실행에 필요한 script/fetch 허용이 유지되는지 고정
-    expect(res.headers.get('content-security-policy')).toContain("script-src 'self' https://yunyun.page");
-    expect(res.headers.get('content-security-policy')).toContain("connect-src 'self' https://yunyun.page");
+    // 플로팅 허브 스크립트 제거: 외부 스크립트/fetch 허용 없이 인라인 테마 해시만 허용
+    expect(res.headers.get('content-security-policy')).toContain("script-src 'self' 'sha256-");
+    expect(res.headers.get('content-security-policy')).toContain("connect-src 'self';");
+    expect(res.headers.get('content-security-policy')).not.toContain('https://yunyun.page');
+    // 윤윤 허브 로고 이미지는 img-src https 허용 범위에서 로드된다
+    expect(res.headers.get('content-security-policy')).toContain("img-src 'self' https:");
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('x-frame-options')).toBe('DENY');
     expect(res.headers.get('strict-transport-security')).toContain('max-age=');

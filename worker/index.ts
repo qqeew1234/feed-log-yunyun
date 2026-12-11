@@ -44,12 +44,12 @@ const app = new Hono<{ Bindings: Env }>();
 // script-src 해시는 index.html 인라인 테마 스크립트의 SHA-256 (내용 변경 시 재계산 필요).
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' https://yunyun.page 'sha256-wzE9AatsE/m2PPLKWT8TJFBR55PncnEGh/xltblKdV4='",
+  "script-src 'self' 'sha256-wzE9AatsE/m2PPLKWT8TJFBR55PncnEGh/xltblKdV4='",
   "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
   "font-src 'self' https://cdn.jsdelivr.net data:",
+  // 윤윤 허브는 헤더 로고 링크와 이미지로만 연결한다 (외부 스크립트·fetch 없음, 이미지는 img-src https 허용).
   "img-src 'self' https: data: blob:",
-  // nav.js(yunyun.page)가 projects.json을 fetch하므로 connect-src에 명시. iframe은 사용하지 않아 frame-src 미지정(default-src로 제한).
-  "connect-src 'self' https://yunyun.page",
+  "connect-src 'self'",
   "media-src 'self' https:",
   "object-src 'none'",
   "base-uri 'self'",

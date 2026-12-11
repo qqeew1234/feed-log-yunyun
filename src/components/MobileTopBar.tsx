@@ -12,6 +12,7 @@ import {
   UnlockIcon,
 } from './Icons.tsx';
 import type { FeedTab } from './LeftFloatingRail.tsx';
+import { YunyunHubLogo } from './YunyunHubLogo.tsx';
 
 interface MobileTopBarProps {
   activeTab: FeedTab;
@@ -72,24 +73,27 @@ export function MobileTopBar({
   return (
     <header ref={headerRef} className={`glass-panel mobile-topbar ${compact ? 'is-compact' : ''}`}>
       <div className="mobile-topbar-row">
-        <a
-          href="/"
-          className="brand-lockup"
-          onClick={(e) => {
-            e.preventDefault();
-            onResetAll();
-          }}
-        >
-          <span className="brand-icon-box">
-            <FeedLogMark />
-          </span>
-          <div>
-            <div className="brand-name">FeedLog</div>
-            <div className="brand-handle">@yunyun</div>
-            <div className="brand-tagline">Note + News 아카이브</div>
-          </div>
-          <span className="sr-only"> 홈으로 이동</span>
-        </a>
+        <div className="brand-cluster">
+          <YunyunHubLogo isDark={isDark} />
+          <a
+            href="/"
+            className="brand-lockup"
+            onClick={(e) => {
+              e.preventDefault();
+              onResetAll();
+            }}
+          >
+            <span className="brand-icon-box">
+              <FeedLogMark />
+            </span>
+            <div className="brand-text">
+              <div className="brand-name">FeedLog</div>
+              <div className="brand-handle">@yunyun</div>
+              <div className="brand-tagline">Note + News 아카이브</div>
+            </div>
+            <span className="sr-only"> 홈으로 이동</span>
+          </a>
+        </div>
 
         <div className="topbar-actions">
           <a

@@ -37,6 +37,13 @@ describe('CSP / 보안 헤더 동기화', () => {
     expect(extractWorkerCsp()).toContain(`'${hash}'`);
   });
 
+  it('yunyun.page 플로팅 허브 스크립트와 외부 script/connect 허용이 남아 있지 않다', () => {
+    expect(indexHtml).not.toContain('https://yunyun.page/nav.js');
+    expect(extractWorkerCsp()).not.toContain('https://yunyun.page');
+    expect(extractHeadersCsp()).not.toContain('https://yunyun.page');
+    expect(extractWorkerCsp()).toContain("connect-src 'self'");
+  });
+
   it('핵심 보안 헤더가 _headers와 워커 양쪽에 존재한다', () => {
     for (const header of [
       'X-Content-Type-Options',

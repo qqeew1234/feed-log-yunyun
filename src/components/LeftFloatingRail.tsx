@@ -1,4 +1,5 @@
 import type { ArchiveStats, PostType } from '../../shared/types.ts';
+import { YunyunHubLogo } from './YunyunHubLogo.tsx';
 import {
   BookmarkIcon,
   FeedLogMark,
@@ -40,24 +41,27 @@ export function LeftFloatingRail({
   return (
     <aside className="left-rail-col" aria-label="피드 내비게이션">
       <div className="glass-rail rail-card">
-        <a
-          href="/"
-          className="brand-lockup"
-          onClick={(e) => {
-            e.preventDefault();
-            onResetAll();
-          }}
-        >
-          <span className="brand-icon-box">
-            <FeedLogMark />
-          </span>
-          <div>
-            <h1 className="brand-name">FeedLog</h1>
-            <span className="brand-handle">@yunyun</span>
-            <div className="brand-tagline">Note + News 아카이브</div>
-          </div>
-          <span className="sr-only"> 홈으로 이동</span>
-        </a>
+        <div className="brand-cluster">
+          <YunyunHubLogo isDark={isDark} />
+          <a
+            href="/"
+            className="brand-lockup"
+            onClick={(e) => {
+              e.preventDefault();
+              onResetAll();
+            }}
+          >
+            <span className="brand-icon-box">
+              <FeedLogMark />
+            </span>
+            <div className="brand-text">
+              <h1 className="brand-name">FeedLog</h1>
+              <span className="brand-handle">@yunyun</span>
+              <div className="brand-tagline">Note + News 아카이브</div>
+            </div>
+            <span className="sr-only"> 홈으로 이동</span>
+          </a>
+        </div>
 
         <div className="rail-divider" />
 

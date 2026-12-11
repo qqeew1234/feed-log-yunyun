@@ -349,7 +349,8 @@ mark {
   .link-preview-card,
   .tag-hub-item,
   .rail-nav-btn,
-  .card-tag-pill {
+  .card-tag-pill,
+  .yunyun-hub-link {
     transition: none !important;
   }
 
