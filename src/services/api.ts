@@ -1,6 +1,7 @@
 import type {
   AppConfig,
   FeedResponse,
+  FeedSort,
   LinkPreview,
   PostItem,
   PostMedia,
@@ -46,6 +47,7 @@ export function fetchFeed(params: {
   type: 'all' | PostType;
   tag?: string | null;
   q?: string;
+  sort?: FeedSort;
   cursor?: string | null;
   /** false면 서버 통계 쿼리 생략 (호출자가 /api/tags stats를 쓰는 경우 중복 조회 방지) */
   includeStats?: boolean;
@@ -54,6 +56,7 @@ export function fetchFeed(params: {
   if (params.type !== 'all') search.set('type', params.type);
   if (params.tag) search.set('tag', params.tag);
   if (params.q?.trim()) search.set('q', params.q.trim());
+  if (params.sort === 'views') search.set('sort', 'views');
   if (params.cursor) search.set('cursor', params.cursor);
   if (params.includeStats === false) search.set('stats', '0');
   const qs = search.toString();

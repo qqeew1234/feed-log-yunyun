@@ -104,7 +104,7 @@ export function SearchHeader({
             autoComplete="off"
           />
         </div>
-        {query ? (
+        {query && (
           <button
             type="button"
             className="glass-btn icon-square-btn search-clear-btn"
@@ -116,10 +116,6 @@ export function SearchHeader({
           >
             <CloseIcon width={16} height={16} />
           </button>
-        ) : (
-          <span className="search-kbd" aria-hidden="true">
-            /
-          </span>
         )}
       </div>
 

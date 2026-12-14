@@ -116,7 +116,8 @@
   --radius-pill: 9999px;
   --radius-card: var(--radius-lg);
   --radius-panel: var(--radius-xl);
-  --radius-control: var(--radius-md);
+  /* 버튼·인풋 등 컨트롤은 알약형 대신 카드 곡률보다 한 단계 낮은 절제된 곡률로 통일 */
+  --radius-control: 10px;
 
   /* 간격 (4px base) */
   --space-1: 4px;

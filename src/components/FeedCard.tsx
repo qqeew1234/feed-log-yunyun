@@ -88,7 +88,7 @@ function FeedCardBase({
   const hiddenTagCount = post.tags.length - visibleTags.length;
 
   return (
-    <article className="glass-card feed-card">
+    <article className={`glass-card feed-card feed-card--${post.type}`}>
       <div className="feed-card-header">
         <div className="feed-card-meta">
           <span className={`type-pill ${post.type === 'note' ? 'type-pill--note' : 'type-pill--news'}`}>
@@ -153,12 +153,15 @@ function FeedCardBase({
         </button>
       )}
 
-      {post.linkUrl && (
+      {/* News는 OG 썸네일·제목·도메인 프리뷰 카드로, Note의 참고 링크는 가벼운 한 줄 참조로 차별화한다. */}
+      {post.type === 'news' && post.linkUrl && (
         <a
           href={post.linkUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className={`link-preview-card ${post.linkImage ? 'link-preview-card--wide' : 'link-preview-card--compact'}`}
+          className={`link-preview-card link-preview-card--news ${
+            post.linkImage ? 'link-preview-card--wide' : 'link-preview-card--compact'
+          }`}
           onClick={() => onTrackView(post.id)}
         >
           {post.linkImage && (
@@ -185,6 +188,27 @@ function FeedCardBase({
               <span className="link-preview-desc">{post.linkDescription}</span>
             )}
           </div>
+        </a>
+      )}
+
+      {post.type === 'note' && post.linkUrl && (
+        <a
+          href={post.linkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="link-preview-card link-preview-card--reference"
+          onClick={() => onTrackView(post.id)}
+        >
+          <span className="link-ref-icon" aria-hidden="true">
+            <ExternalLinkIcon />
+          </span>
+          <span className="link-ref-main">
+            <span className="link-ref-domain">{post.linkDomain || post.linkUrl}</span>
+            <span className="link-ref-title">
+              <HighlightedText text={post.linkTitle || post.linkUrl} query={query} />
+            </span>
+          </span>
+          <ChevronRightIcon />
         </a>
       )}
 

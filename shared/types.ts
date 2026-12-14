@@ -1,4 +1,6 @@
 export type PostType = 'note' | 'news';
+/** 피드 정렬 — latest: 고정 게시물 우선+최신순, views: 조회수 순 */
+export type FeedSort = 'latest' | 'views';
 export type MediaPreset = 'feed' | 'full';
 
 export interface PostMedia {

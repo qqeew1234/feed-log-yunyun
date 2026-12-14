@@ -9,6 +9,12 @@ describe('buildFeedSearchParams', () => {
     expect(buildFeedSearchParams('news', 'ai', ' 검색어 ').toString()).toBe('type=news&tag=ai&q=%EA%B2%80%EC%83%89%EC%96%B4');
   });
 
+  it('includes sort only for views', () => {
+    expect(buildFeedSearchParams('all', null, '', 'latest').toString()).toBe('');
+    expect(buildFeedSearchParams('all', null, '', 'views').toString()).toBe('sort=views');
+    expect(buildFeedSearchParams('news', null, '', 'views').toString()).toBe('type=news&sort=views');
+  });
+
   it('preserves round-trip through URLSearchParams', () => {
     const params = buildFeedSearchParams('note', 'cloud-flare', 'd1');
     expect(params.get('type')).toBe('note');
@@ -19,6 +25,13 @@ describe('buildFeedSearchParams', () => {
 
 describe('readInitialRoute (non-browser)', () => {
   it('returns defaults when window is unavailable', () => {
-    expect(readInitialRoute()).toEqual({ tab: 'all', tag: null, q: '', detailId: null, openAdmin: false });
+    expect(readInitialRoute()).toEqual({
+      tab: 'all',
+      tag: null,
+      q: '',
+      sort: 'latest',
+      detailId: null,
+      openAdmin: false,
+    });
   });
 });

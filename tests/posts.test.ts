@@ -2,9 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { buildFtsMatchQuery, decodeCursor, encodeCursor } from '../worker/lib/posts.ts';
 
 describe('cursor codec', () => {
-  it('round-trips pinned/createdAt/id', () => {
-    const row = { isPinned: 1, createdAt: '2026-11-25T00:00:00.000Z', id: 'abc123' };
+  it('round-trips pinned/createdAt/id/viewCount', () => {
+    const row = { isPinned: 1, createdAt: '2026-11-25T00:00:00.000Z', id: 'abc123', viewCount: 42 };
     expect(decodeCursor(encodeCursor(row))).toEqual(row);
+  });
+
+  it('accepts legacy 3-field cursors with viewCount 0', () => {
+    expect(decodeCursor('1|2026-11-25T00:00:00.000Z|abc123')).toEqual({
+      isPinned: 1,
+      createdAt: '2026-11-25T00:00:00.000Z',
+      id: 'abc123',
+      viewCount: 0,
+    });
   });
 
   it('rejects malformed cursors', () => {
@@ -14,6 +23,8 @@ describe('cursor codec', () => {
     expect(decodeCursor('2|2026-11-25T00:00:00.000Z|abc')).toBeNull();
     expect(decodeCursor('1||abc')).toBeNull();
     expect(decodeCursor('1|2026-11-25T00:00:00.000Z|')).toBeNull();
+    expect(decodeCursor('1|2026-11-25T00:00:00.000Z|abc|-1')).toBeNull();
+    expect(decodeCursor('1|2026-11-25T00:00:00.000Z|abc|many')).toBeNull();
   });
 });
 

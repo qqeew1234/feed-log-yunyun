@@ -11,19 +11,18 @@ export function YunyunHubLogo({ isDark }: YunyunHubLogoProps) {
         className="yunyun-hub-link"
         aria-label="윤윤 서비스 허브로 이동"
         title="윤윤 서비스 허브"
+        draggable={false}
       >
         <img
           src={isDark ? 'https://yunyun.page/logo-mark.svg' : 'https://yunyun.page/favicon.svg'}
-          width={22}
-          height={22}
+          width={32}
+          height={32}
           alt=""
           decoding="async"
           draggable={false}
         />
       </a>
-      <span className="yunyun-hub-separator" aria-hidden="true">
-        /
-      </span>
+      <span className="yunyun-hub-separator" aria-hidden="true" />
     </>
   );
 }

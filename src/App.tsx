@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ArchiveStats,
+  FeedSort,
   PostItem,
   PostMedia,
   TagSummary,
@@ -10,8 +11,9 @@ import { DeleteConfirmModal } from './components/DeleteConfirmModal.tsx';
 import { FeedCard } from './components/FeedCard.tsx';
 import { FeedSkeletonList } from './components/FeedCardSkeleton.tsx';
 import { AlertIcon, EditIcon, InboxIcon } from './components/Icons.tsx';
+import { FeedToolbar } from './components/FeedToolbar.tsx';
+import { GlobalHeader } from './components/GlobalHeader.tsx';
 import { LeftFloatingRail, type FeedTab } from './components/LeftFloatingRail.tsx';
-import { MobileTopBar } from './components/MobileTopBar.tsx';
 import { RightTagSidebar } from './components/RightTagSidebar.tsx';
 import { SearchHeader } from './components/SearchHeader.tsx';
 import { Toast } from './components/Toast.tsx';
@@ -70,6 +72,7 @@ export function App() {
   const [showLoginModal, setShowLoginModal] = useState(initial.openAdmin);
 
   const [activeTab, setActiveTab] = useState<FeedTab>(initial.tab);
+  const [sort, setSort] = useState<FeedSort>(initial.sort);
   const [selectedTag, setSelectedTag] = useState<string | null>(initial.tag);
   const [queryInput, setQueryInput] = useState(initial.q);
   const [debouncedQuery, setDebouncedQuery] = useState(initial.q);
@@ -189,6 +192,7 @@ export function App() {
           type: apiType,
           tag: selectedTag,
           q: debouncedQuery,
+          sort,
           includeStats: false,
         }),
         fetchTags(),
@@ -206,7 +210,7 @@ export function App() {
     } finally {
       if (seq === feedSeqRef.current) setLoading(false);
     }
-  }, [activeTab, selectedTag, debouncedQuery, showToast]);
+  }, [activeTab, selectedTag, debouncedQuery, sort, showToast]);
 
   useEffect(() => {
     void loadFeed();
@@ -220,9 +224,9 @@ export function App() {
     if (url.pathname === '/admin') {
       url.pathname = '/';
     }
-    const qs = buildFeedSearchParams(activeTab, selectedTag, debouncedQuery).toString();
+    const qs = buildFeedSearchParams(activeTab, selectedTag, debouncedQuery, sort).toString();
     window.history.replaceState(null, '', `${url.pathname}${qs ? `?${qs}` : ''}`);
-  }, [activeTab, selectedTag, debouncedQuery, detailPost]);
+  }, [activeTab, selectedTag, debouncedQuery, sort, detailPost]);
 
   const handleTrackView = useCallback(
     (id: string) => {
@@ -327,6 +331,7 @@ export function App() {
         type: apiType,
         tag: selectedTag,
         q: debouncedQuery,
+        sort,
         cursor: nextCursor,
         includeStats: false,
       });
@@ -419,6 +424,7 @@ export function App() {
 
   const handleResetAll = () => {
     setActiveTab('all');
+    setSort('latest');
     setSelectedTag(null);
     setQueryInput('');
     setDebouncedQuery('');
@@ -436,10 +442,16 @@ export function App() {
 
   const displayedPosts = useMemo(() => {
     if (activeTab === 'bookmarks') {
-      return bookmarkPosts.filter((p) => bookmarkedIds.includes(p.id));
+      const items = bookmarkPosts.filter((p) => bookmarkedIds.includes(p.id));
+      // 저장함은 클라이언트 정렬 — 최신순은 작성순, 조회순은 조회수 우선.
+      return [...items].sort((a, b) =>
+        sort === 'views'
+          ? b.viewCount - a.viewCount || b.createdAt.localeCompare(a.createdAt)
+          : b.createdAt.localeCompare(a.createdAt)
+      );
     }
     return posts;
-  }, [activeTab, posts, bookmarkPosts, bookmarkedIds]);
+  }, [activeTab, posts, bookmarkPosts, bookmarkedIds, sort]);
 
   const selectedTagName = useMemo(() => {
     if (!selectedTag) return null;
@@ -455,12 +467,7 @@ export function App() {
       <AmbientBackground />
 
       <div className="app-shell">
-        <div className="feed-layout">
-        <LeftFloatingRail
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          stats={stats}
-          bookmarkCount={bookmarkCount}
+        <GlobalHeader
           isDark={isDark}
           onToggleTheme={toggleTheme}
           isAdmin={isAdmin}
@@ -468,27 +475,33 @@ export function App() {
           onResetAll={handleResetAll}
         />
 
-        <main className="center-feed-col" id="main-feed" tabIndex={-1}>
-          <MobileTopBar
-            activeTab={activeTab}
-            onSelectTab={setActiveTab}
-            tags={tags}
-            selectedTag={selectedTag}
-            onSelectTag={setSelectedTag}
-            stats={stats}
-            bookmarkCount={bookmarkCount}
-            isDark={isDark}
-            onToggleTheme={toggleTheme}
-            isAdmin={isAdmin}
-            onAdminAction={() => void handleAdminAction()}
-            onResetAll={handleResetAll}
-          />
+        <div className={`feed-layout ${tags.length > 0 ? 'has-right' : 'no-right'}`}>
+        <LeftFloatingRail
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          stats={stats}
+          bookmarkCount={bookmarkCount}
+          isAdmin={isAdmin}
+          onAdminAction={() => void handleAdminAction()}
+        />
 
+        <main className="center-feed-col" id="main-feed" tabIndex={-1}>
           <SearchHeader
             query={queryInput}
             onChangeQuery={setQueryInput}
             selectedTagName={selectedTagName}
             onClearTag={() => setSelectedTag(null)}
+          />
+
+          <FeedToolbar
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            sort={sort}
+            onSelectSort={setSort}
+            tags={tags}
+            selectedTag={selectedTag}
+            onSelectTag={setSelectedTag}
+            bookmarkCount={bookmarkCount}
           />
 
           {isAdmin && (
@@ -585,7 +598,6 @@ export function App() {
 
         <RightTagSidebar
           tags={tags}
-          stats={stats}
           selectedTag={selectedTag}
           onSelectTag={setSelectedTag}
         />

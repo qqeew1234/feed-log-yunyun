@@ -179,8 +179,9 @@ app.get('/api/posts', async (c) => {
   const limitRaw = Number(c.req.query('limit') ?? 20);
   const limit = Number.isFinite(limitRaw) ? limitRaw : 20;
   const includeStats = c.req.query('stats') !== '0';
+  const sort = c.req.query('sort') === 'views' ? 'views' : 'latest';
 
-  const data = await listPosts(c.env.DB, { type, tag, q, cursor, limit, includeStats });
+  const data = await listPosts(c.env.DB, { type, tag, q, sort, cursor, limit, includeStats });
   c.header('Cache-Control', 'private, no-store');
   return c.json(data);
 });

@@ -1,6 +1,7 @@
 import type {
   ArchiveStats,
   FeedResponse,
+  FeedSort,
   PostItem,
   PostMedia,
   PostTagRef,
@@ -42,6 +43,7 @@ export interface ListPostsQuery {
   type?: 'all' | PostType;
   tag?: string;
   q?: string;
+  sort?: FeedSort;
   cursor?: string;
   limit?: number;
   /** false면 응답 stats를 0으로 채우고 통계 쿼리를 건너뜀 (호출자가 /api/tags로 별도 조회할 때) */
@@ -60,19 +62,29 @@ export function generateId(length = 12): string {
   return crypto.randomUUID().replace(/-/g, '').slice(0, length);
 }
 
-export function encodeCursor(row: { isPinned: number; createdAt: string; id: string }): string {
-  return `${row.isPinned}|${row.createdAt}|${row.id}`;
+export function encodeCursor(row: {
+  isPinned: number;
+  createdAt: string;
+  id: string;
+  viewCount?: number;
+}): string {
+  return `${row.isPinned}|${row.createdAt}|${row.id}|${Math.max(0, Math.trunc(row.viewCount ?? 0))}`;
 }
 
-export function decodeCursor(cursor: string | undefined): { isPinned: number; createdAt: string; id: string } | null {
+export function decodeCursor(
+  cursor: string | undefined
+): { isPinned: number; createdAt: string; id: string; viewCount: number } | null {
   if (!cursor) return null;
   const parts = cursor.split('|');
-  if (parts.length !== 3) return null;
+  // 기존 3필드 커서(`pinned|createdAt|id`)도 조회순 정렬 전환기 호환을 위해 허용한다.
+  if (parts.length !== 3 && parts.length !== 4) return null;
   const isPinned = Number(parts[0]);
   const createdAt = parts[1];
   const id = parts[2];
+  const viewCount = parts.length === 4 ? Number(parts[3]) : 0;
   if ((isPinned !== 0 && isPinned !== 1) || !createdAt || !id) return null;
-  return { isPinned, createdAt, id };
+  if (!Number.isFinite(viewCount) || viewCount < 0) return null;
+  return { isPinned, createdAt, id, viewCount };
 }
 
 export function buildFtsMatchQuery(raw: string): string | null {
@@ -251,26 +263,50 @@ export async function listPosts(db: D1Database, query: ListPostsQuery): Promise<
     }
   }
 
+  const sort: FeedSort = query.sort === 'views' ? 'views' : 'latest';
   const cursor = decodeCursor(query.cursor);
   if (cursor) {
-    where.push(
-      `(
-        p.is_pinned < ?
-        OR (p.is_pinned = ? AND p.created_at < ?)
-        OR (p.is_pinned = ? AND p.created_at = ? AND p.id < ?)
-      )`
-    );
-    params.push(
-      cursor.isPinned,
-      cursor.isPinned,
-      cursor.createdAt,
-      cursor.isPinned,
-      cursor.createdAt,
-      cursor.id
-    );
+    if (sort === 'views') {
+      where.push(
+        `(
+          p.view_count < ?
+          OR (p.view_count = ? AND p.created_at < ?)
+          OR (p.view_count = ? AND p.created_at = ? AND p.id < ?)
+        )`
+      );
+      params.push(
+        cursor.viewCount,
+        cursor.viewCount,
+        cursor.createdAt,
+        cursor.viewCount,
+        cursor.createdAt,
+        cursor.id
+      );
+    } else {
+      where.push(
+        `(
+          p.is_pinned < ?
+          OR (p.is_pinned = ? AND p.created_at < ?)
+          OR (p.is_pinned = ? AND p.created_at = ? AND p.id < ?)
+        )`
+      );
+      params.push(
+        cursor.isPinned,
+        cursor.isPinned,
+        cursor.createdAt,
+        cursor.isPinned,
+        cursor.createdAt,
+        cursor.id
+      );
+    }
   }
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+  // 조회순은 고정 게시물 우선순위를 벗어나 조회수 자체를 정렬 키로 삼는다.
+  const orderBy =
+    sort === 'views'
+      ? 'p.view_count DESC, p.created_at DESC, p.id DESC'
+      : 'p.is_pinned DESC, p.created_at DESC, p.id DESC';
   const sql = `
     SELECT p.id, p.type, p.title, p.body,
            p.link_url AS linkUrl, p.link_title AS linkTitle, p.link_description AS linkDescription,
@@ -279,7 +315,7 @@ export async function listPosts(db: D1Database, query: ListPostsQuery): Promise<
            p.created_at AS createdAt, p.updated_at AS updatedAt
     FROM posts p
     ${whereSql}
-    ORDER BY p.is_pinned DESC, p.created_at DESC, p.id DESC
+    ORDER BY ${orderBy}
     LIMIT ?
   `;
 

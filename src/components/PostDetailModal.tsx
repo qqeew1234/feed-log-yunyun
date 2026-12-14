@@ -6,6 +6,7 @@ import { MarkdownBody } from './MarkdownBody.tsx';
 import { formatCompactCount, formatFullDateTime } from '../utils/format.ts';
 import {
   BookmarkIcon,
+  ChevronRightIcon,
   CloseIcon,
   ExternalLinkIcon,
   EyeIcon,
@@ -81,12 +82,12 @@ export function PostDetailModal({
 
         <MarkdownBody className="feed-card-body markdown-prose">{post.body}</MarkdownBody>
 
-        {post.linkUrl && (
+        {post.type === 'news' && post.linkUrl && (
           <a
             href={post.linkUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="link-preview-card"
+            className="link-preview-card link-preview-card--news"
           >
             {post.linkImage && (
               <img
@@ -110,6 +111,24 @@ export function PostDetailModal({
                 <span className="link-preview-desc">{post.linkDescription}</span>
               )}
             </div>
+          </a>
+        )}
+
+        {post.type === 'note' && post.linkUrl && (
+          <a
+            href={post.linkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="link-preview-card link-preview-card--reference"
+          >
+            <span className="link-ref-icon" aria-hidden="true">
+              <ExternalLinkIcon />
+            </span>
+            <span className="link-ref-main">
+              <span className="link-ref-domain">{post.linkDomain || post.linkUrl}</span>
+              <span className="link-ref-title">{post.linkTitle || post.linkUrl}</span>
+            </span>
+            <ChevronRightIcon />
           </a>
         )}
 
