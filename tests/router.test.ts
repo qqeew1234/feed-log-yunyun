@@ -32,6 +32,7 @@ describe('readInitialRoute (non-browser)', () => {
       sort: 'latest',
       detailId: null,
       openAdmin: false,
+      compose: false,
     });
   });
 });

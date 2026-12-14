@@ -33,8 +33,8 @@ import {
 import { buildFeedSearchParams, readInitialRoute } from './utils/router.ts';
 
 // 어드민 전용·온디맨드 UI는 초기 번들에서 분리해 지연 로딩한다.
-const AdminLoginModal = lazy(() =>
-  import('./components/AdminLoginModal.tsx').then((m) => ({ default: m.AdminLoginModal }))
+const AdminLoginPage = lazy(() =>
+  import('./components/AdminLoginPage.tsx').then((m) => ({ default: m.AdminLoginPage }))
 );
 const ComposerCard = lazy(() =>
   import('./components/ComposerCard.tsx').then((m) => ({ default: m.ComposerCard }))
@@ -42,8 +42,8 @@ const ComposerCard = lazy(() =>
 const ImageLightbox = lazy(() =>
   import('./components/ImageLightbox.tsx').then((m) => ({ default: m.ImageLightbox }))
 );
-const PostDetailModal = lazy(() =>
-  import('./components/PostDetailModal.tsx').then((m) => ({ default: m.PostDetailModal }))
+const PostDetailPage = lazy(() =>
+  import('./components/PostDetailPage.tsx').then((m) => ({ default: m.PostDetailPage }))
 );
 const EditPostModal = lazy(() =>
   import('./components/EditPostModal.tsx').then((m) => ({ default: m.EditPostModal }))
@@ -68,7 +68,13 @@ export function App() {
   );
   const [mediaOrigin, setMediaOrigin] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
-  const [showLoginModal, setShowLoginModal] = useState(initial.openAdmin);
+  const [showLoginPage, setShowLoginPage] = useState(initial.openAdmin || initial.compose);
+  const [showComposePage, setShowComposePage] = useState(false);
+  // 로그인 성공 후 작성 페이지로 이어갈지 여부
+  const loginToComposeRef = useRef(false);
+  // 피드 스크롤 위치 — 전용 페이지에서 돌아올 때 복원한다
+  const feedScrollRef = useRef(0);
+  const wasPageViewRef = useRef(false);
 
   const [activeTab, setActiveTab] = useState<FeedTab>(initial.tab);
   const [sort, setSort] = useState<FeedSort>(initial.sort);
@@ -137,20 +143,32 @@ export function App() {
   }, [activeTab, bookmarkKey]);
 
   useEffect(() => {
+    try {
+      window.history.scrollRestoration = 'manual';
+    } catch {
+      // ignore
+    }
     void (async () => {
       try {
         const [cfg, auth] = await Promise.all([fetchConfig(), fetchAuthMe()]);
         setSiteOrigin(cfg.siteOrigin);
         setMediaOrigin(cfg.mediaOrigin);
         setIsAdmin(auth.isAdmin);
-        if (initial.openAdmin && auth.isAdmin) {
-          setShowLoginModal(false);
+        if (auth.isAdmin) {
+          if (initial.compose) {
+            setShowComposePage(true);
+            loginToComposeRef.current = false;
+          }
+          setShowLoginPage(false);
+        } else if (initial.compose) {
+          // 비로그인 상태의 /admin/compose → 로그인 후 작성 페이지로 이어간다
+          loginToComposeRef.current = true;
         }
       } catch {
         // ignore bootstrap error
       }
     })();
-  }, [initial.openAdmin]);
+  }, [initial.openAdmin, initial.compose]);
 
   const refreshTags = useCallback(async () => {
     try {
@@ -217,15 +235,25 @@ export function App() {
 
   // Sync URL query params when browsing feed
   useEffect(() => {
-    if (detailPost) return;
+    if (detailPost || showLoginPage || showComposePage) return;
     const url = new URL(window.location.href);
     if (url.pathname.startsWith('/p/')) return;
-    if (url.pathname === '/admin') {
+    if (url.pathname.startsWith('/admin')) {
       url.pathname = '/';
     }
     const qs = buildFeedSearchParams(activeTab, selectedTag, debouncedQuery, sort).toString();
     window.history.replaceState(null, '', `${url.pathname}${qs ? `?${qs}` : ''}`);
-  }, [activeTab, selectedTag, debouncedQuery, sort, detailPost]);
+  }, [activeTab, selectedTag, debouncedQuery, sort, detailPost, showLoginPage, showComposePage]);
+
+  // 전용 페이지(상세/로그인/작성)에서 피드로 돌아오면 스크롤 위치 복원 + 제목 초기화
+  const isPageView = Boolean(detailPost) || showLoginPage || showComposePage;
+  useEffect(() => {
+    if (wasPageViewRef.current && !isPageView) {
+      window.scrollTo(0, feedScrollRef.current);
+      document.title = 'FeedLog (@yunyun) — Note + News 아카이브';
+    }
+    wasPageViewRef.current = isPageView;
+  }, [isPageView]);
 
   const handleTrackView = useCallback(
     (id: string) => {
@@ -258,10 +286,14 @@ export function App() {
     })();
   }, [initial.detailId, handleTrackView, showToast]);
 
-  // 브라우저 뒤로/앞으로: 히스토리 URL에 맞춰 상세 모달을 열고 닫는다.
+  // 브라우저 뒤로/앞으로: 히스토리 URL에 맞춰 상세/로그인/작성 페이지를 열고 닫는다.
   useEffect(() => {
     const onPopState = () => {
       const route = readInitialRoute();
+      if (!route.detailId) {
+        setShowComposePage(false);
+        setShowLoginPage(false);
+      }
       if (route.detailId) {
         if (detailPostRef.current?.id === route.detailId) return;
         void (async () => {
@@ -275,16 +307,32 @@ export function App() {
             showToast('요청한 포스트를 찾을 수 없습니다.', 'error');
           }
         })();
-      } else if (detailPostRef.current) {
-        setDetailPost(null);
+      } else {
+        if (detailPostRef.current) {
+          setDetailPost(null);
+        }
+        if (route.compose) {
+          if (isAdmin) {
+            setShowComposePage(true);
+          } else {
+            loginToComposeRef.current = true;
+            setShowLoginPage(true);
+          }
+        } else if (route.openAdmin && !isAdmin) {
+          setShowLoginPage(true);
+        }
       }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, [handleTrackView, showToast]);
+  }, [handleTrackView, showToast, isAdmin]);
 
   const handleOpenDetail = useCallback(
     (post: PostItem) => {
+      // 목록에서 처음 여는 경우에만 피드 스크롤 위치를 기억한다 (이전/다음 이동 제외)
+      if (!detailPostRef.current) {
+        feedScrollRef.current = window.scrollY;
+      }
       setDetailPost(post);
       handleTrackView(post.id);
       window.history.pushState(null, '', `/p/${post.id}`);
@@ -347,6 +395,48 @@ export function App() {
     }
   };
 
+  const openLoginPage = useCallback((toCompose = false) => {
+    loginToComposeRef.current = toCompose;
+    feedScrollRef.current = window.scrollY;
+    setShowLoginPage(true);
+    window.history.pushState(null, '', '/admin');
+  }, []);
+
+  const closeLoginPage = useCallback(() => {
+    setShowLoginPage(false);
+    loginToComposeRef.current = false;
+    window.history.pushState(null, '', '/');
+  }, []);
+
+  const openComposePage = useCallback(() => {
+    if (!detailPostRef.current) {
+      feedScrollRef.current = window.scrollY;
+    }
+    setShowLoginPage(false);
+    setShowComposePage(true);
+    window.history.pushState(null, '', '/admin/compose');
+  }, []);
+
+  const closeComposePage = useCallback(() => {
+    setShowComposePage(false);
+    const url = new URL(window.location.href);
+    url.pathname = '/';
+    window.history.pushState(null, '', `${url.pathname}${url.search}`);
+  }, []);
+
+  const handleLoginSuccess = useCallback(() => {
+    setIsAdmin(true);
+    setShowLoginPage(false);
+    if (loginToComposeRef.current) {
+      loginToComposeRef.current = false;
+      setShowComposePage(true);
+      window.history.pushState(null, '', '/admin/compose');
+    } else {
+      window.history.pushState(null, '', '/');
+    }
+    showToast('어드민으로 로그인했습니다.', 'success');
+  }, [showToast]);
+
   const handleAdminAction = async () => {
     if (isAdmin) {
       try {
@@ -358,7 +448,7 @@ export function App() {
         showToast('로그아웃 중 오류가 발생했습니다.', 'error');
       }
     } else {
-      setShowLoginModal(true);
+      openLoginPage(false);
     }
   };
 
@@ -430,15 +520,6 @@ export function App() {
     if (detailPost) handleCloseDetail();
   };
 
-  const focusComposer = () => {
-    const container = document.getElementById('composer');
-    if (!container) return;
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    container.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-    const textarea = container.querySelector('textarea');
-    window.setTimeout(() => textarea?.focus(), reducedMotion ? 0 : 320);
-  };
-
   const displayedPosts = useMemo(() => {
     if (activeTab === 'bookmarks') {
       const items = bookmarkPosts.filter((p) => bookmarkedIds.includes(p.id));
@@ -472,13 +553,14 @@ export function App() {
       </a>
       <AmbientBackground />
 
-      <div className="app-shell">
+      <div className="app-shell" hidden={isPageView || undefined}>
         <GlobalHeader
           isDark={isDark}
           onToggleTheme={toggleTheme}
           isAdmin={isAdmin}
           onAdminAction={() => void handleAdminAction()}
           onResetAll={handleResetAll}
+          onCompose={openComposePage}
         />
 
         <div className="feed-layout">
@@ -525,20 +607,6 @@ export function App() {
             </div>
           </section>
 
-          {isAdmin && (
-            <Suspense fallback={null}>
-              <ComposerCard
-                existingTags={tags}
-                mediaOrigin={mediaOrigin}
-                onNotify={showToast}
-                onSaved={() => {
-                  showToast('피드가 저장되었습니다.', 'success');
-                  void loadFeed();
-                }}
-              />
-            </Suspense>
-          )}
-
           {/* 이미 표시할 피드가 있으면 스켈레톤으로 교체하지 않고 기존 목록을 유지한다 —
               필터/정렬 변경 시 카드가 사라졌다 다시 등장하며 튀는 현상을 없앤다. */}
           {(loading || (activeTab === 'bookmarks' && loadingBookmarks)) &&
@@ -576,7 +644,7 @@ export function App() {
                 {selectedTag || debouncedQuery
                   ? '검색어나 필터를 변경해 보세요.'
                   : isAdmin
-                    ? '위 컴포저에서 첫 번째 Note 또는 News를 올려보세요.'
+                    ? '새 피드 작성 페이지에서 첫 번째 Note 또는 News를 올려보세요.'
                     : '아직 등록된 기록이 없습니다.'}
               </div>
               {(selectedTag || debouncedQuery || activeTab === 'bookmarks') && (
@@ -627,26 +695,30 @@ export function App() {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <span>FeedLog (@yunyun) · Note + News 아카이브</span>
-          <span>RSS 2.0 · yunyun.page</span>
+          <span className="footer-domain--long">RSS 2.0 · yunyun.page</span>
+          <span className="footer-domain--short">RSS 2.0</span>
         </div>
       </footer>
 
-      {isAdmin && !detailPost && !editingPost && !deleteTarget && !showLoginModal && (
+      {isAdmin && !detailPost && !editingPost && !deleteTarget && !showLoginPage && !showComposePage && (
         <button
           type="button"
           className="admin-fab"
-          onClick={focusComposer}
+          onClick={openComposePage}
           aria-label="새 글 작성"
         >
           <EditIcon width={20} height={20} />
         </button>
       )}
+      </div>
 
       {detailPost && (
         <Suspense fallback={null}>
-          <PostDetailModal
+          <PostDetailPage
             post={detailPost}
             mediaOrigin={mediaOrigin}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
             isBookmarked={isBookmarked(detailPost.id)}
             suspended={Boolean(lightboxState)}
             prevPost={prevPost}
@@ -657,6 +729,37 @@ export function App() {
             onToggleBookmark={handleToggleBookmark}
             onShare={handleShare}
             onOpenMedia={handleOpenMedia}
+          />
+        </Suspense>
+      )}
+
+      {showLoginPage && !isAdmin && (
+        <Suspense fallback={null}>
+          <AdminLoginPage
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onSuccess={handleLoginSuccess}
+            onClose={closeLoginPage}
+          />
+        </Suspense>
+      )}
+
+      {showComposePage && isAdmin && (
+        <Suspense fallback={null}>
+          <ComposerCard
+            layout="compose-page"
+            existingTags={tags}
+            mediaOrigin={mediaOrigin}
+            onNotify={showToast}
+            onClose={closeComposePage}
+            onSaved={() => {
+              setShowComposePage(false);
+              const url = new URL(window.location.href);
+              url.pathname = '/';
+              window.history.pushState(null, '', `${url.pathname}${url.search}`);
+              showToast('피드가 저장되었습니다.', 'success');
+              void loadFeed();
+            }}
           />
         </Suspense>
       )}
@@ -703,23 +806,9 @@ export function App() {
         </Suspense>
       )}
 
-      {showLoginModal && (
-        <Suspense fallback={null}>
-          <AdminLoginModal
-            onSuccess={() => {
-              setIsAdmin(true);
-              setShowLoginModal(false);
-              showToast('어드민으로 로그인했습니다.', 'success');
-            }}
-            onClose={() => setShowLoginModal(false)}
-          />
-        </Suspense>
-      )}
-
       {toastMessage && (
         <Toast key={toastKey} message={toastMessage} variant={toastVariant} durationMs={toastDurationMs} />
       )}
-      </div>
     </>
   );
 }

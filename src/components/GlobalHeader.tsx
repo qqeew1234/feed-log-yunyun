@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { FeedLogLogo } from './FeedLogLogo.tsx';
-import { LockIcon, MoonIcon, RssIcon, SunIcon, UnlockIcon } from './Icons.tsx';
+import { EditIcon, LockIcon, MoonIcon, RssIcon, SunIcon, UnlockIcon } from './Icons.tsx';
 import { YunyunHubLogo } from './YunyunHubLogo.tsx';
 
 interface GlobalHeaderProps {
@@ -9,6 +9,8 @@ interface GlobalHeaderProps {
   isAdmin: boolean;
   onAdminAction: () => void;
   onResetAll: () => void;
+  /** 어드민 로그인 상태에서 새 피드 작성 페이지(/admin/compose)로 이동 */
+  onCompose?: () => void;
 }
 
 /**
@@ -23,6 +25,7 @@ export function GlobalHeader({
   isAdmin,
   onAdminAction,
   onResetAll,
+  onCompose,
 }: GlobalHeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
 
@@ -65,6 +68,16 @@ export function GlobalHeader({
         </div>
 
         <div className="topbar-actions">
+          {isAdmin && onCompose && (
+            <button
+              type="button"
+              className="glass-btn-primary header-compose-btn"
+              onClick={onCompose}
+            >
+              <EditIcon width={15} height={15} />
+              <span>새 피드 작성</span>
+            </button>
+          )}
           <button
             type="button"
             className="header-admin-link"

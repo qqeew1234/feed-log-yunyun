@@ -8,6 +8,8 @@ export interface InitialRoute {
   sort: FeedSort;
   detailId: string | null;
   openAdmin: boolean;
+  /** /admin/compose — 어드민 작성 전용 페이지 */
+  compose: boolean;
 }
 
 function safeDecode(value: string): string {
@@ -20,7 +22,7 @@ function safeDecode(value: string): string {
 
 export function readInitialRoute(): InitialRoute {
   if (typeof window === 'undefined') {
-    return { tab: 'all', tag: null, q: '', sort: 'latest', detailId: null, openAdmin: false };
+    return { tab: 'all', tag: null, q: '', sort: 'latest', detailId: null, openAdmin: false, compose: false };
   }
   const url = new URL(window.location.href);
   const path = url.pathname;
@@ -36,6 +38,7 @@ export function readInitialRoute(): InitialRoute {
     sort,
     detailId: detailMatch ? safeDecode(detailMatch[1]) : null,
     openAdmin: path === '/admin',
+    compose: path === '/admin/compose',
   };
 }
 

@@ -28,6 +28,11 @@ body {
   overflow-x: hidden;
 }
 
+/* 전용 페이지 전환 시 피드 쉘을 숨기는 hidden 속성 (display:flex 보다 우선) */
+[hidden] {
+  display: none !important;
+}
+
 button,
 input,
 textarea,
