@@ -10,7 +10,6 @@ import {
 } from '../services/api.ts';
 import {
   AlertIcon,
-  ArrowLeftIcon,
   CloseIcon,
   ExternalLinkIcon,
   FileTextIcon,
@@ -20,6 +19,7 @@ import {
   PinIcon,
 } from './Icons.tsx';
 import { MarkdownBody } from './MarkdownBody.tsx';
+import { MaterialIcon } from './MaterialIcon.tsx';
 
 interface ComposerCardProps {
   existingTags: TagSummary[];
@@ -53,6 +53,22 @@ interface ComposerDraft {
   linkDomain: string;
   tags: string[];
   isPinned: boolean;
+}
+
+/** 목업 규격의 "#태그1 #태그2" 텍스트 입력을 태그 배열로 변환한다 */
+function parseTagsText(value: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of value.split(/[\s,]+/)) {
+    const clean = raw.replace(/^#+/, '').trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean.slice(0, 32));
+    if (out.length >= 10) break;
+  }
+  return out;
 }
 
 function readComposerDraft(): ComposerDraft | null {
@@ -119,6 +135,18 @@ export function ComposerCard({
   const [tags, setTags] = useState<string[]>(
     initialPost?.tags.map((t) => t.name) ?? draftSnapshot?.tags ?? []
   );
+  // compose-page 목업 규격 태그 텍스트 입력 ("#태그1 #태그2") 원본
+  const [tagsText, setTagsText] = useState(() =>
+    ((initialPost?.tags.map((t) => t.name) ?? draftSnapshot?.tags ?? [])
+      .map((t) => `#${t}`)
+      .join(' '))
+  );
+  // compose-page 목업 규격 발행일 표시 필드 — 서버가 작성 시각을 발급하므로 전송하지 않는다
+  const [publishDate, setPublishDate] = useState(() => {
+    const now = new Date();
+    const pad = (v: number) => String(v).padStart(2, '0');
+    return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+  });
   const [tagInput, setTagInput] = useState('');
   const [media, setMedia] = useState<PostMedia[]>(initialPost?.media ?? []);
   const [uploadingMedia, setUploadingMedia] = useState(false);
@@ -325,6 +353,7 @@ export function ComposerCard({
         setLinkImage('');
         setLinkDomain('');
         setTags([]);
+        setTagsText('');
         setTagInput('');
         setMedia([]);
         setIsPinned(false);
@@ -372,52 +401,6 @@ export function ComposerCard({
           aria-label="원문 URL"
         />
       </div>
-      <button
-        type="button"
-        className="glass-btn composer-preview-btn"
-        disabled={!linkUrl.trim() || fetchingPreview}
-        onClick={() => void handleLoadPreview()}
-      >
-        <LinkIcon />
-        <span>{fetchingPreview ? '추출 중...' : '미리보기'}</span>
-      </button>
-    </div>
-  );
-
-  const linkPreviewCardEl = linkUrl.trim() && (linkTitle || linkDomain) && (
-    <div className="link-preview-card link-preview-card--compact is-static">
-      {linkImage && (
-        <img src={linkImage} alt="" width={1200} height={675} className="link-preview-thumb" />
-      )}
-      <div className="link-preview-body">
-        <div className="link-preview-head-row">
-          <span className="link-preview-domain">
-            <ExternalLinkIcon />
-            {linkDomain || linkUrl}
-          </span>
-          <button
-            type="button"
-            className="sidebar-reset-link"
-            onClick={() => {
-              setLinkUrl('');
-              setLinkTitle('');
-              setLinkDescription('');
-              setLinkImage('');
-              setLinkDomain('');
-            }}
-          >
-            제거
-          </button>
-        </div>
-        <input
-          type="text"
-          className="glass-field link-title-input"
-          value={linkTitle}
-          onChange={(e) => setLinkTitle(e.target.value)}
-          placeholder="링크 카드 제목"
-          aria-label="링크 카드 제목"
-        />
-      </div>
     </div>
   );
 
@@ -443,28 +426,11 @@ export function ComposerCard({
               setBody(e.target.value);
               if (fieldError) setFieldError(null);
             }}
-            onPaste={(e) => {
-              const files = e.clipboardData?.files;
-              if (files && files.length > 0) {
-                e.preventDefault();
-                void handleUploadFiles(files);
-              }
-            }}
-            placeholder={
-              type === 'news'
-                ? '업계 소식이나 링크에 대한 코멘트를 짧고 명쾌하게 적어보세요... (이미지 붙여넣기 가능)'
-                : '생각이나 아티클의 핵심 요약을 기록하세요...'
-            }
+            placeholder="생각이나 아티클의 핵심 요약을 기록하세요..."
             aria-label="본문"
             aria-invalid={Boolean(fieldError)}
             aria-describedby={fieldError ? 'composer-body-error' : undefined}
           />
-          <div className={`composer-count-row ${isOverLimit ? 'is-over' : ''}`}>
-            <span>
-              {body.length.toLocaleString('ko-KR')}자
-              {isOverLimit && ` · ${SOFT_BODY_LIMIT.toLocaleString('ko-KR')}자 권장`}
-            </span>
-          </div>
         </>
       )}
     </div>
@@ -473,184 +439,40 @@ export function ComposerCard({
   const tagsFieldEl = (
     <div className="compose-field">
       <label className="composer-field-label" htmlFor={`${uid}-tag`}>
-        태그 (#으로 구분)
+        <span className="back-label back-label--long">태그 (#으로 구분)</span>
+        <span className="back-label back-label--short">태그</span>
       </label>
-      <div className="composer-tag-box">
-        {tags.map((tag) => (
-          <span key={tag} className="composer-tag-chip">
-            #{tag}
-            <button
-              type="button"
-              className="composer-tag-remove"
-              aria-label={`${tag} 태그 삭제`}
-              onClick={() => setTags((prev) => prev.filter((t) => t !== tag))}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-        <input
-          id={`${uid}-tag`}
-          type="text"
-          className="composer-tag-input"
-          value={tagInput}
-          onChange={(e) => setTagInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ',') {
-              e.preventDefault();
-              addTag(tagInput);
-            } else if (e.key === 'Backspace' && !tagInput && tags.length > 0) {
-              setTags((prev) => prev.slice(0, -1));
-            }
-          }}
-          placeholder="#태그1 #태그2"
-          aria-label="태그 입력"
-        />
-        {tagInput.trim() && (
-          <button type="button" className="sidebar-reset-link" onClick={() => addTag(tagInput)}>
-            추가
-          </button>
-        )}
-      </div>
-      {suggestedTags.length > 0 && (
-        <div className="tag-suggest-row">
-          {suggestedTags.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className="tag-suggest-btn"
-              onClick={() => addTag(t.name)}
-            >
-              + #{t.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <input
+        id={`${uid}-tag`}
+        type="text"
+        className="glass-field compose-mono-field"
+        value={tagsText}
+        onChange={(e) => {
+          setTagsText(e.target.value);
+          setTags(parseTagsText(e.target.value));
+        }}
+        placeholder="#태그1 #태그2"
+        aria-label="태그 입력"
+        autoComplete="off"
+      />
     </div>
-  );
-
-  const mediaGridEl = media.length > 0 && (
-    <div className="composer-media-grid">
-      {media.map((m) => (
-        <div key={m.id} className="composer-media-thumb">
-          <img
-            src={buildMediaUrl(m.r2Key, m.mimeType, 'feed', mediaOrigin)}
-            alt={m.alt || '첨부 이미지'}
-            width={960}
-            height={600}
-            loading="lazy"
-            decoding="async"
-          />
-          <button
-            type="button"
-            className="composer-media-del"
-            aria-label="이미지 제거"
-            onClick={() => void handleRemoveMedia(m)}
-          >
-            <CloseIcon width={14} height={14} />
-          </button>
-          <input
-            type="text"
-            className="composer-media-alt"
-            value={m.alt || ''}
-            maxLength={180}
-            placeholder="대체 텍스트 (선택)"
-            aria-label="이미지 대체 텍스트"
-            onChange={(e) =>
-              setMedia((prev) =>
-                prev.map((item) => (item.id === m.id ? { ...item, alt: e.target.value } : item))
-              )
-            }
-          />
-        </div>
-      ))}
-    </div>
-  );
-
-  const uploadStatusEl = uploadProgress && (
-    <div className="composer-upload-status" role="status" aria-live="polite">
-      <div className="composer-upload-meta">
-        <span className="composer-upload-name">{uploadProgress.name}</span>
-        <span>{uploadProgress.percent}%</span>
-      </div>
-      <div className="composer-upload-track">
-        <span
-          className="composer-upload-fill"
-          style={{ width: `${uploadProgress.percent}%` }}
-        />
-      </div>
-    </div>
-  );
-
-  const fileInputEl = (
-    <input
-      ref={fileInputRef}
-      type="file"
-      accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-      multiple
-      hidden
-      onChange={(e) => {
-        if (e.target.files?.length) {
-          void handleUploadFiles(e.target.files);
-          e.target.value = '';
-        }
-      }}
-    />
-  );
-
-  const imageToolBtn = (
-    <button
-      type="button"
-      className="glass-btn"
-      disabled={uploadingMedia || media.length >= 4}
-      onClick={() => fileInputRef.current?.click()}
-    >
-      <ImageIcon />
-      <span>{uploadingMedia ? 'R2 업로드 중...' : `이미지 (${media.length}/4)`}</span>
-    </button>
   );
 
   if (isPageLayout) {
     return (
-      <form
-        className="compose-page"
-        onSubmit={handleSubmit}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          setDragging(true);
-        }}
-        onDragOver={(e) => e.preventDefault()}
-        onDragLeave={(e) => {
-          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-          setDragging(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragging(false);
-          if (e.dataTransfer.files?.length) {
-            void handleUploadFiles(e.dataTransfer.files);
-          }
-        }}
-      >
-        {dragging && (
-          <div className="composer-drop-overlay">
-            <ImageIcon width={20} height={20} />
-            <span>여기에 놓아 이미지 업로드</span>
-          </div>
-        )}
-
+      <form className="compose-page" onSubmit={handleSubmit}>
         <header className="compose-page-header">
           <div className="compose-page-header-inner">
-            <div className="compose-page-head-left">
-              <button type="button" className="back-link" onClick={onClose}>
-                <ArrowLeftIcon width={18} height={18} />
-                <span className="back-label back-label--long">피드로 돌아가기</span>
-                <span className="back-label back-label--short">피드</span>
-              </button>
-              <span className="header-divider" aria-hidden="true" />
+            <button type="button" className="back-link" onClick={onClose}>
+              <MaterialIcon name="arrow_back" size={18} />
+              <span className="back-label back-label--long">피드로 돌아가기</span>
+              <span className="back-label back-label--short">피드</span>
+            </button>
+            <span className="header-divider compose-header-divider" aria-hidden="true" />
+            <span className="compose-page-head-title">
               <h1 className="compose-page-title">새 피드 작성</h1>
               <span className="admin-chip">관리자</span>
-            </div>
+            </span>
 
             <div className="compose-page-head-actions">
               <button
@@ -703,7 +525,7 @@ export function ComposerCard({
                     className={`composer-type-btn ${type === 'note' ? 'is-active' : ''}`}
                     onClick={() => selectType('note')}
                   >
-                    <FileTextIcon width={16} height={16} />
+                    <MaterialIcon name="description" size={16} />
                     <span>Note</span>
                   </button>
                   <button
@@ -713,7 +535,7 @@ export function ComposerCard({
                     className={`composer-type-btn ${type === 'news' ? 'is-active' : ''}`}
                     onClick={() => selectType('news')}
                   >
-                    <NewspaperIcon width={16} height={16} />
+                    <MaterialIcon name="newspaper" size={16} />
                     <span>News</span>
                   </button>
                 </div>
@@ -743,8 +565,6 @@ export function ComposerCard({
                   </div>
                 </div>
               )}
-
-              {linkPreviewCardEl}
             </section>
 
             <section className="glass-panel compose-card" aria-label="피드 내용">
@@ -765,50 +585,29 @@ export function ComposerCard({
               </div>
 
               {bodyFieldEl}
-              {tagsFieldEl}
+
+              <div className="compose-meta-grid">
+                {tagsFieldEl}
+                <div className="compose-field">
+                  <label className="composer-field-label" htmlFor={`${uid}-date`}>
+                    발행일
+                  </label>
+                  <input
+                    id={`${uid}-date`}
+                    type="text"
+                    className="glass-field compose-mono-field compose-date-field"
+                    value={publishDate}
+                    onChange={(e) => setPublishDate(e.target.value)}
+                    aria-label="발행일"
+                  />
+                </div>
+              </div>
 
               {fieldError && (
                 <div className="composer-field-error" id="composer-body-error" role="alert">
                   {fieldError}
                 </div>
               )}
-
-              {mediaGridEl}
-              {uploadStatusEl}
-
-              <div className="compose-tools-row">
-                {fileInputEl}
-                {imageToolBtn}
-                {failedUploads.length > 0 && (
-                  <button
-                    type="button"
-                    className="glass-btn composer-retry-btn"
-                    disabled={uploadingMedia}
-                    onClick={retryFailedUploads}
-                  >
-                    <AlertIcon width={15} height={15} />
-                    <span>재시도 ({failedUploads.length})</span>
-                  </button>
-                )}
-                {type === 'note' && (
-                  <button
-                    type="button"
-                    className="glass-btn composer-mini-btn"
-                    onClick={() => setNotePreview((prev) => !prev)}
-                  >
-                    {notePreview ? '편집으로' : '마크다운 미리보기'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`glass-btn composer-mini-btn ${isPinned ? 'is-active' : ''}`}
-                  onClick={() => setIsPinned((prev) => !prev)}
-                  aria-pressed={isPinned}
-                >
-                  <PinIcon />
-                  <span>{isPinned ? '고정됨' : '상단 고정'}</span>
-                </button>
-              </div>
             </section>
 
             <button

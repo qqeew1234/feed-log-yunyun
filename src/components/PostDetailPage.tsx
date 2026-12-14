@@ -9,15 +9,8 @@ import {
   formatDotDate,
   formatFullDateTime,
 } from '../utils/format.ts';
-import {
-  ArrowLeftIcon,
-  BookmarkIcon,
-  ExternalLinkIcon,
-  EyeIcon,
-  MoonIcon,
-  ShareIcon,
-  SunIcon,
-} from './Icons.tsx';
+import { ExternalLinkIcon } from './Icons.tsx';
+import { MaterialIcon } from './MaterialIcon.tsx';
 
 interface PostDetailPageProps {
   post: PostItem;
@@ -71,18 +64,16 @@ export function PostDetailPage({
     <div className="detail-page">
       <header className="detail-page-header">
         <div className="detail-page-header-inner">
-          <div className="detail-page-head-left">
-            <button type="button" className="back-link" onClick={onClose}>
-              <ArrowLeftIcon width={18} height={18} />
-              <span className="back-label back-label--long">피드로 돌아가기</span>
-              <span className="back-label back-label--short">피드</span>
-            </button>
-            <span className="header-divider" aria-hidden="true" />
-            <span className="detail-brand">
-              <span className="detail-brand-name">FeedLog</span>
-              <span className="detail-brand-handle">@yunyun</span>
-            </span>
-          </div>
+          <button type="button" className="back-link" onClick={onClose}>
+            <MaterialIcon name="arrow_back" size={18} />
+            <span className="back-label back-label--long">피드로 돌아가기</span>
+            <span className="back-label back-label--short">피드</span>
+          </button>
+          <span className="header-divider detail-header-divider" aria-hidden="true" />
+          <span className="detail-brand">
+            <span className="detail-brand-name">FeedLog</span>
+            <span className="detail-brand-handle">@yunyun</span>
+          </span>
 
           <div className="detail-page-head-actions">
             <button
@@ -93,7 +84,7 @@ export function PostDetailPage({
               aria-label={isBookmarked ? '저장됨' : '저장'}
               title={isBookmarked ? '저장함에서 제거' : '저장함에 추가'}
             >
-              <BookmarkIcon filled={isBookmarked} />
+              <MaterialIcon name={isBookmarked ? 'bookmark' : 'bookmark_border'} size={16} filled={isBookmarked} />
               <span className="detail-save-label">{isBookmarked ? '저장됨' : '저장'}</span>
             </button>
             <button
@@ -103,7 +94,7 @@ export function PostDetailPage({
               title={isDark ? '라이트 테마로 전환' : '다크 테마로 전환'}
               aria-label={isDark ? '라이트 테마로 전환' : '다크 테마로 전환'}
             >
-              {isDark ? <SunIcon /> : <MoonIcon />}
+              <MaterialIcon name={isDark ? 'light_mode' : 'dark_mode'} size={18} />
             </button>
           </div>
         </div>
@@ -123,7 +114,7 @@ export function PostDetailPage({
                 <span className="feed-time">· {estimateReadingMinutes(post.body)}분 읽기</span>
               </div>
               <span className="feed-meta-views" title={`조회수 ${post.viewCount}`}>
-                <EyeIcon width={14} height={14} />
+                <MaterialIcon name="visibility" size={16} />
                 <span>{formatCompactCount(post.viewCount)}</span>
               </span>
             </div>
@@ -196,7 +187,7 @@ export function PostDetailPage({
                   <span className="type-pill type-pill--news">관련 News</span>
                   <span className="detail-ref-domain">{post.linkDomain || post.linkUrl}</span>
                 </span>
-                <ExternalLinkIcon width={18} height={18} />
+                <MaterialIcon name="open_in_new" size={18} />
               </span>
               <span className="detail-ref-title">{post.linkTitle || post.linkUrl}</span>
               {post.linkDescription && <span className="detail-ref-desc">{post.linkDescription}</span>}
@@ -236,7 +227,7 @@ export function PostDetailPage({
                 onClick={() => onShare(post)}
                 title="퍼머링크 복사"
               >
-                <ShareIcon />
+                <MaterialIcon name="share" size={16} />
                 <span>링크 공유</span>
               </button>
             </div>

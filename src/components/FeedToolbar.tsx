@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ArchiveStats } from '../../shared/types.ts';
-import { BookmarkIcon, FileTextIcon, LayersIcon, NewspaperIcon } from './Icons.tsx';
+import { MaterialIcon } from './MaterialIcon.tsx';
 import type { FeedTab } from './LeftFloatingRail.tsx';
 
 interface FeedToolbarProps {
@@ -17,13 +17,13 @@ const TABS: {
   icon: () => ReactNode;
   count: (stats: ArchiveStats, bookmarkCount: number) => number;
 }[] = [
-  { value: 'all', label: '전체', icon: () => <LayersIcon width={16} height={16} />, count: (s) => s.totalCount },
-  { value: 'note', label: 'Note', icon: () => <FileTextIcon width={16} height={16} />, count: (s) => s.noteCount },
-  { value: 'news', label: 'News', icon: () => <NewspaperIcon width={16} height={16} />, count: (s) => s.newsCount },
+  { value: 'all', label: '전체', icon: () => <MaterialIcon name="layers" size={16} />, count: (s) => s.totalCount },
+  { value: 'note', label: 'Note', icon: () => <MaterialIcon name="description" size={16} />, count: (s) => s.noteCount },
+  { value: 'news', label: 'News', icon: () => <MaterialIcon name="newspaper" size={16} />, count: (s) => s.newsCount },
   {
     value: 'bookmarks',
     label: '저장함',
-    icon: () => <BookmarkIcon width={16} height={16} />,
+    icon: () => <MaterialIcon name="bookmark" size={16} />,
     count: (_s, bookmarkCount) => bookmarkCount,
   },
 ];

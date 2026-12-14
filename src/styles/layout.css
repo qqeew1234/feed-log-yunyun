@@ -153,45 +153,13 @@
   -webkit-user-drag: none;
 }
 
-/* Standard 프리셋: 아이콘 32px · 구분자 18px · 간격 12px (< 640px Compact: 28px · 16px · 8px) */
+/* 목업 헤더 브랜드: FeedLog 로고 + @yunyun 칩 (간격 8px) */
 .brand-cluster {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   min-width: 0;
   color: var(--color-text-strong);
-}
-
-.yunyun-hub-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: 6px;
-  line-height: 0;
-  text-decoration: none;
-  opacity: 0.78;
-  transition: opacity var(--dur-fast) ease;
-}
-
-.yunyun-hub-link img {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  display: block;
-}
-
-.yunyun-hub-link:hover,
-.yunyun-hub-link:focus-visible {
-  opacity: 1;
-}
-
-.yunyun-hub-separator {
-  width: 1px;
-  height: 18px;
-  background: currentColor;
-  opacity: 0.2;
-  flex-shrink: 0;
 }
 
 .feedlog-logo {
@@ -487,6 +455,13 @@
   width: 44px;
   height: 44px;
   min-height: 44px;
+}
+
+/* 목업 모바일 검색바에는 실행 화살표 버튼 없음 */
+@media (max-width: 767px) {
+  .search-arrow-btn {
+    display: none;
+  }
 }
 
 
@@ -2310,18 +2285,9 @@
     margin: calc(0px - var(--space-5)) calc(0px - var(--space-4)) 0;
   }
 
-  /* < 640px: Compact 프리셋 (아이콘 28px · 구분자 16px · 간격 8px) */
+  /* < 640px: Compact 프리셋 (로고 28px · 간격 8px) */
   .brand-cluster {
     gap: 8px;
-  }
-
-  .yunyun-hub-link img {
-    width: 28px;
-    height: 28px;
-  }
-
-  .yunyun-hub-separator {
-    height: 16px;
   }
 
   .feedlog-logo {
@@ -2469,12 +2435,8 @@
   }
 }
 
-.detail-page-head-left {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-  flex-shrink: 0;
+.detail-page-head-actions {
+  margin-left: auto;
 }
 
 .detail-brand {
@@ -2547,11 +2509,28 @@
 }
 
 @media (max-width: 639px) {
-  .detail-page-head-left {
+  /* 목업 모바일 상세 헤더: 돌아가기(좌) · @yunyun 중앙 · 저장/테마(우) */
+  .detail-page-header-inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
     gap: var(--space-2);
   }
 
-  .detail-page-head-left .header-divider,
+  .detail-page-header-inner .back-link {
+    justify-self: start;
+  }
+
+  .detail-brand {
+    justify-self: center;
+  }
+
+  .detail-page-head-actions {
+    justify-self: end;
+    margin-left: 0;
+  }
+
+  .detail-header-divider,
   .detail-brand-name {
     display: none;
   }
@@ -2900,10 +2879,10 @@
   }
 }
 
-.compose-page-head-left {
+.compose-page-head-title {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -2935,6 +2914,7 @@
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .compose-draft-btn {
@@ -2950,11 +2930,28 @@
 }
 
 @media (max-width: 639px) {
-  .compose-page-head-left {
+  /* 목업 모바일 작성 헤더: 피드(좌) · 새 피드 작성 중앙 · 발행(우) */
+  .compose-page-header-inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
     gap: var(--space-2);
   }
 
-  .compose-page-head-left .header-divider,
+  .compose-page-header-inner .back-link {
+    justify-self: start;
+  }
+
+  .compose-page-head-title {
+    justify-self: center;
+  }
+
+  .compose-page-head-actions {
+    justify-self: end;
+    margin-left: 0;
+  }
+
+  .compose-header-divider,
   .admin-chip {
     display: none;
   }
@@ -3048,6 +3045,22 @@
 .compose-mono-field {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
+}
+
+.compose-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+.compose-date-field {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 768px) {
+  .compose-meta-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (min-width: 768px) {

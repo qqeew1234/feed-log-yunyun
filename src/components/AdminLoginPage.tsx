@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useEscape } from '../hooks/useEscape.ts';
 import { loginAdmin } from '../services/api.ts';
 import { FeedLogLogo } from './FeedLogLogo.tsx';
-import { ArrowLeftIcon, EyeIcon, EyeOffIcon, MoonIcon, SunIcon } from './Icons.tsx';
+import { MaterialIcon } from './MaterialIcon.tsx';
 
 interface AdminLoginPageProps {
   isDark: boolean;
@@ -17,6 +17,8 @@ interface AdminLoginPageProps {
  * 백엔드 인증은 비밀번호 전용이라 이메일 입력은 제공하지 않는다.
  */
 export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: AdminLoginPageProps) {
+  // 목업 규격의 이메일 표시 필드 — 인증은 비밀번호 전용이라 제출값으로 보내지 않는다
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
       <header className="login-page-header">
         <div className="login-page-header-inner">
           <button type="button" className="back-link" onClick={onClose}>
-            <ArrowLeftIcon width={18} height={18} />
+            <MaterialIcon name="arrow_back" size={18} />
             <span className="back-label back-label--long">피드로 돌아가기</span>
             <span className="back-label back-label--short">피드</span>
           </button>
@@ -55,7 +57,7 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
             title={isDark ? '라이트 테마로 전환' : '다크 테마로 전환'}
             aria-label={isDark ? '라이트 테마로 전환' : '다크 테마로 전환'}
           >
-            {isDark ? <SunIcon /> : <MoonIcon />}
+            <MaterialIcon name={isDark ? 'light_mode' : 'dark_mode'} size={18} />
           </button>
         </div>
       </header>
@@ -72,6 +74,22 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
           </header>
 
           <form className="login-form" onSubmit={handleSubmit}>
+            <div>
+              <label className="composer-field-label" htmlFor="admin-email">
+                이메일
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                required
+                className="glass-field"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@yunyun.page"
+                autoComplete="username"
+              />
+            </div>
+
             <div>
               <label className="composer-field-label" htmlFor="admin-password">
                 비밀번호
@@ -94,7 +112,7 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
                   aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                  <MaterialIcon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
                 </button>
               </div>
             </div>

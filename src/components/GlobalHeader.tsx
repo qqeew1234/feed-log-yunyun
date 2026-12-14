@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FeedLogLogo } from './FeedLogLogo.tsx';
-import { EditIcon, LockIcon, MoonIcon, RssIcon, SunIcon, UnlockIcon } from './Icons.tsx';
-import { YunyunHubLogo } from './YunyunHubLogo.tsx';
+import { EditIcon } from './Icons.tsx';
+import { MaterialIcon } from './MaterialIcon.tsx';
 
 interface GlobalHeaderProps {
   isDark: boolean;
@@ -50,7 +50,6 @@ export function GlobalHeader({
     <header ref={headerRef} className="global-header">
       <div className="global-header-inner">
         <div className="brand-cluster">
-          <YunyunHubLogo isDark={isDark} />
           <a
             href="/"
             className="brand-lockup"
@@ -84,7 +83,7 @@ export function GlobalHeader({
             onClick={onAdminAction}
             aria-label={isAdmin ? '어드민 로그아웃' : '어드민 로그인'}
           >
-            {isAdmin ? <UnlockIcon width={13} height={13} /> : <LockIcon width={13} height={13} />}
+            <MaterialIcon name={isAdmin ? 'lock_open' : 'lock'} size={16} />
             <span>{isAdmin ? '로그아웃' : '관리자'}</span>
           </button>
           <a
@@ -95,7 +94,7 @@ export function GlobalHeader({
             aria-label="RSS 피드"
             title="RSS 2.0 피드"
           >
-            <RssIcon />
+            <MaterialIcon name="rss_feed" size={18} />
           </a>
           <button
             type="button"
@@ -104,7 +103,7 @@ export function GlobalHeader({
             title={isDark ? '라이트 테마로 전환' : '다크 테마로 전환'}
             aria-label={isDark ? '라이트 테마로 전환' : '다크 테마로 전환'}
           >
-            {isDark ? <SunIcon /> : <MoonIcon />}
+            <MaterialIcon name={isDark ? 'light_mode' : 'dark_mode'} size={18} />
           </button>
         </div>
       </div>

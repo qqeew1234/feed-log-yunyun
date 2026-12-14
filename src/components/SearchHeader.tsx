@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FeedSort } from '../../shared/types.ts';
-import { ArrowRightIcon, CloseIcon, SearchIcon } from './Icons.tsx';
+import { CloseIcon } from './Icons.tsx';
+import { MaterialIcon } from './MaterialIcon.tsx';
 
 interface SearchHeaderProps {
   query: string;
@@ -97,7 +98,7 @@ export function SearchHeader({
       <div className="glass-panel search-bar-card">
         <div className="search-input-wrap">
           <span className="search-input-icon">
-            <SearchIcon />
+            <MaterialIcon name="search" size={18} />
           </span>
           <input
             ref={inputRef}
@@ -130,12 +131,12 @@ export function SearchHeader({
         )}
         <button
           type="button"
-          className="sidebar-reset-link"
+          className="sidebar-reset-link search-arrow-btn"
           onClick={() => commitSearch(query)}
           aria-label="검색 실행"
           title="검색 실행"
         >
-          <ArrowRightIcon />
+          <MaterialIcon name="arrow_forward" size={18} />
         </button>
         {sort && onSelectSort && (
           <div className="search-sort-controls" role="group" aria-label="정렬">
@@ -174,7 +175,7 @@ export function SearchHeader({
                 inputRef.current?.focus();
               }}
             >
-              <SearchIcon width={14} height={14} />
+              <MaterialIcon name="search" size={14} />
               <span>{item}</span>
             </button>
           ))}

@@ -14,15 +14,13 @@ const MarkdownBody = lazy(() =>
   import('./MarkdownBody.tsx').then((m) => ({ default: m.MarkdownBody }))
 );
 import {
-  BookmarkIcon,
   ChevronRightIcon,
   EditIcon,
   ExternalLinkIcon,
-  EyeIcon,
   PinIcon,
-  ShareIcon,
   TrashIcon,
 } from './Icons.tsx';
+import { MaterialIcon } from './MaterialIcon.tsx';
 
 interface FeedCardProps {
   post: PostItem;
@@ -130,7 +128,7 @@ function FeedCardBase({
         </div>
 
         <span className="feed-meta-views" title={`조회수 ${post.viewCount}`}>
-          <EyeIcon width={14} height={14} />
+          <MaterialIcon name="visibility" size={16} />
           <span>{formatCompactCount(post.viewCount)}</span>
         </span>
       </div>
@@ -307,7 +305,7 @@ function FeedCardBase({
             onClick={() => onShare(post)}
             title="퍼머링크 복사"
           >
-            <ShareIcon />
+            <MaterialIcon name="share" size={16} />
             <span>공유</span>
           </button>
           <button
@@ -316,7 +314,7 @@ function FeedCardBase({
             onClick={() => onToggleBookmark(post.id)}
             aria-pressed={isBookmarked}
           >
-            <BookmarkIcon filled={isBookmarked} />
+            <MaterialIcon name={isBookmarked ? 'bookmark' : 'bookmark_border'} size={16} filled={isBookmarked} />
             <span>{isBookmarked ? '저장됨' : '저장'}</span>
           </button>
           {isAdmin && (
