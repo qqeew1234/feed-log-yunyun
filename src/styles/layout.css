@@ -230,9 +230,9 @@
   color: var(--color-text-strong);
 }
 
+/* 활성 표시는 배경 틴트만 바꾼다 — 테두리가 생겼다 사라지면 크기가 튀어 보인다 */
 .feed-toolbar-btn.is-active {
-  background-color: var(--glass-bg-hover);
-  border-color: var(--glass-border-subtle);
+  background-color: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
   color: var(--color-text-strong);
 }
 
@@ -638,8 +638,7 @@
 }
 
 .search-sort-btn.is-active {
-  background-color: var(--glass-bg-subtle);
-  border-color: var(--glass-border-subtle);
+  background-color: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
   color: var(--color-text-strong);
 }
 

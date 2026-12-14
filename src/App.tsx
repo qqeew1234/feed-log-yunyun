@@ -524,7 +524,10 @@ export function App() {
             </Suspense>
           )}
 
-          {loading || (activeTab === 'bookmarks' && loadingBookmarks) ? (
+          {/* 이미 표시할 피드가 있으면 스켈레톤으로 교체하지 않고 기존 목록을 유지한다 —
+              필터/정렬 변경 시 카드가 사라졌다 다시 등장하며 튀는 현상을 없앤다. */}
+          {(loading || (activeTab === 'bookmarks' && loadingBookmarks)) &&
+          displayedPosts.length === 0 ? (
             <>
               <div className="sr-only" role="status">
                 피드를 불러오는 중입니다.
@@ -566,7 +569,7 @@ export function App() {
               )}
             </div>
           ) : (
-            <div className="feed-list">
+            <div className="feed-list" aria-busy={loading || undefined}>
               {displayedPosts.map((post) => (
                 <FeedCard
                   key={post.id}
