@@ -1,0 +1,47 @@
+# FeedLog RSS Reader — Stitch 임포트
+
+Stitch 프로젝트 `projects/9642854501548929275` ("FeedLog RSS Reader")에서 가져온 원본과
+이 저장소에 적용한 내역을 정리한다.
+
+## 원본 파일
+
+| 파일 | Stitch 화면 |
+| --- | --- |
+| `screens/main-feed-desktop.html` | FeedLog — Main Feed (Desktop) |
+| `screens/main-feed-mobile.html` | FeedLog — Main Feed (Mobile) |
+| `screens/post-detail-desktop.html` | FeedLog — Post Detail (Desktop) |
+| `screens/post-detail-mobile.html` | FeedLog — Post Detail (Mobile) |
+| `screens/admin-compose-desktop.html` | FeedLog — Admin Compose (Desktop) |
+| `screens/admin-compose-mobile.html` | FeedLog — Admin Compose (Mobile) |
+| `screens/admin-login-desktop.html` | FeedLog — Admin Login (Desktop) |
+| `screens/admin-login-mobile.html` | FeedLog — Admin Login (Mobile) |
+| `DESIGN.md` | 디자인 시스템 "FeedLog Editorial Paper" 전문 |
+| `design-system-manifest.json` | 디자인 시스템 매니페스트(토큰·컴포넌트 스티커 시트) |
+
+원본 HTML은 Tailwind CDN + 인라인 스크립트가 포함된 Stitch 프로토타입으로, 더미 데이터를
+그 자리에서 필터/정렬한다. 그대로 배포하지 않고 아래처럼 React 앱에 이식했다.
+
+## React 앱 적용 내역
+
+- **디자인 토큰** (`src/styles/tokens.css`): Editorial Paper 팔레트(따뜻한 종이
+  `#FFF8F6`/`#1D100C`, terracotta `#C2410C`, ink navy), 1px hairline 경계, 그림자·블러 없는
+  플랫 서피스, 라운드 6/8/12/16 스케일, Commissioner/Crimson Pro/Spline Sans Mono 폰트 스택.
+  기존 CSS 변수명을 유지해 컴포넌트 변경을 최소화했다.
+- **웹폰트** (`index.html`): Crimson Pro · Commissioner · Spline Sans Mono · Noto Serif KR(한글 세리프 폴백) 로드, theme-color 갱신.
+- **메인 피드**: 인트로 히어로(eyebrow + "읽고 기록한 것들의 조용한 서랍") 추가, 첫 카드를
+  featured 히어로 카드로 렌더링, 데스크톱(`>=1080px`)에서 2열 매거진 그리드, 타입 칩
+  (Note=terracotta / News=navy), 날짜·조회수·태그·도메인의 mono 표기, 하단 푸터 바 추가.
+- **필터/검색**: 모바일·태블릿 툴바를 Stitch `tabs-with-icon` 규약(아이콘+라벨+카운트 알약)으로,
+  검색바에 실행(→) 버튼과 포커스 시 primary 경계 적용.
+- **상세**: 점 날짜(`2026.12.14`) + 읽기 시간(`· N분 읽기`) 메타, "링크 공유" 버튼,
+  이전/다음 글 내비게이션(현재 목록 순서 기준) 추가.
+- **컴포저**: 제목/본문/원문 URL/태그 필드에 Stitch 규약 라벨(`제목`, `본문 또는 한 줄 요약`,
+  `원문 URL`, `태그 (#으로 구분)`) 연결.
+- **로그인**: 제목을 "어드민 로그인"으로, 비밀번호 표시/숨기기 토글, "공개 아카이브 보기" 링크 추가.
+
+## 유지한 기존 기능 (Stitch 프로토타입에 없는 것)
+
+- 좌측 레일 내비게이션·우측 태그 허브·윤윤 허브 로고 클러스터 등 기존 셸 구조
+- 컴포저의 링크 미리보기, 이미지 업로드/드래그 앤 드롭, 마크다운 미리보기, 고정/수정/삭제
+- 비밀번호만 사용하는 기존 어드민 인증 방식(이메일 필드·임시저장·발행일 지정은 백엔드 필드가 없어 미적용)
+- 상대 시간 표기, 무한 스크롤 대신 커서 페이지네이션("이전 피드 더 보기")
