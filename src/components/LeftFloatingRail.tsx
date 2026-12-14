@@ -66,7 +66,7 @@ export function LeftFloatingRail({
 }: LeftFloatingRailProps) {
   return (
     <aside className="left-rail-col" aria-label="피드 내비게이션">
-      <div className="glass-rail rail-card">
+      <div className="rail-card">
         <nav className="rail-nav-list" aria-label="피드 종류">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.value;

@@ -76,22 +76,6 @@ export function NewspaperIcon(props: IconProps) {
   );
 }
 
-export function FlameIcon(props: IconProps) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" {...props}>
-      <path d="M12.7 2.2c.2 2.9-1.2 4.9-2.8 6.5C8.5 10.1 7.5 11.4 7.5 13.5a4.5 4.5 0 0 0 9 0c0-1.6-.6-2.9-1.6-4.1-.3-.4-.1-1 .4-1.1 2.2.7 4.2 3.1 4.2 6.2A7.5 7.5 0 1 1 6 9.3c1.6-2 4.3-4.1 5.6-7.1.2-.5 1-.5 1.1 0Z" />
-    </svg>
-  );
-}
-
-export function SparkleIcon(props: IconProps) {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" {...props}>
-      <path d="M12 2l2.1 6.3L20.5 10l-6.4 2.1L12 18.5l-2.1-6.4L3.5 10l6.4-1.7L12 2Z" />
-    </svg>
-  );
-}
-
 export function PinIcon(props: IconProps) {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>

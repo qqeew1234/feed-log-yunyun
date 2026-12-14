@@ -174,15 +174,6 @@ select {
   box-shadow: var(--glass-shadow), var(--glass-highlight);
 }
 
-.glass-rail {
-  background-color: var(--surface-frame);
-  background-image: var(--glass-sheen);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow), var(--glass-highlight);
-}
-
 .glass-panel-strong {
   background-color: var(--surface-overlay);
   background-image: var(--glass-sheen);
@@ -323,7 +314,6 @@ mark {
 
 @supports not (backdrop-filter: blur(1px)) {
   .glass-panel,
-  .glass-rail,
   .glass-panel-strong,
   .glass-content,
   .glass-card,
@@ -369,7 +359,6 @@ mark {
 /* 투명도 민감 사용자 */
 @media (prefers-reduced-transparency: reduce) {
   .glass-panel,
-  .glass-rail,
   .glass-panel-strong,
   .glass-content,
   .glass-card,

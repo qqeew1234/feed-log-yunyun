@@ -1,5 +1,5 @@
 import type { FeedSort, TagSummary } from '../../shared/types.ts';
-import { BookmarkIcon, FlameIcon, SparkleIcon } from './Icons.tsx';
+import { BookmarkIcon } from './Icons.tsx';
 import type { FeedTab } from './LeftFloatingRail.tsx';
 
 interface FeedToolbarProps {
@@ -25,8 +25,9 @@ const SORT_OPTIONS: { value: FeedSort; label: string }[] = [
 ];
 
 /**
- * 검색바 바로 아래 탐색 툴바 — 타입 필터 + 정렬.
- * 모바일에서 사이드바 레일이 접혀도 탐색 흐름이 유지된다.
+ * 검색바 바로 아래 탐색 툴바.
+ * 타입 필터는 좌측 레일이 숨는 모바일·태블릿 구간(< 1080px)에서만 노출하고,
+ * 데스크톱에서는 정렬 컨트롤만 우측에 가볍게 배치한다.
  * 태그 스트립은 우측 태그 패널이 없는 화면(< 900px)에서만 CSS로 노출한다.
  */
 export function FeedToolbar({
@@ -42,7 +43,7 @@ export function FeedToolbar({
   return (
     <div className="feed-toolbar">
       <div className="feed-toolbar-row">
-        <div className="feed-toolbar-group" role="group" aria-label="콘텐츠 종류">
+        <div className="feed-toolbar-group feed-toolbar-type" role="group" aria-label="콘텐츠 종류">
           {TYPE_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -66,7 +67,7 @@ export function FeedToolbar({
           </button>
         </div>
 
-        <div className="feed-toolbar-group" role="group" aria-label="정렬">
+        <div className="feed-toolbar-group feed-toolbar-sort" role="group" aria-label="정렬">
           {SORT_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -101,8 +102,6 @@ export function FeedToolbar({
                 onClick={() => onSelectTag(isActive ? null : tag.slug)}
                 aria-pressed={isActive}
               >
-                {tag.isHot && <FlameIcon className="mobile-tag-icon mobile-tag-icon--hot" />}
-                {tag.isNew && <SparkleIcon className="mobile-tag-icon mobile-tag-icon--new" />}
                 <span>#{tag.name}</span>
                 <span className="mobile-tag-count">{tag.postCount}</span>
               </button>
