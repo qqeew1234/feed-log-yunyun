@@ -86,10 +86,10 @@ function FeedCardBase({
   const isLongNote =
     post.type === 'note' && (post.body.length > 320 || post.body.split('\n').length > 6);
 
-  const featuredMeta =
-    post.type === 'news' && (post.linkDomain || post.linkUrl)
-      ? post.linkDomain || post.linkUrl
-      : `yunyun.page · ${estimateReadingMinutes(post.body)}분 읽기`;
+  const featuredMetaIsDomain = post.type === 'news' && Boolean(post.linkDomain || post.linkUrl);
+  const featuredMeta = featuredMetaIsDomain
+    ? post.linkDomain || post.linkUrl
+    : `yunyun.page · ${estimateReadingMinutes(post.body)}분 읽기`;
 
   return (
     <article className={`glass-card feed-card feed-card--${post.type}${featured ? ' feed-card--featured' : ''}`}>
@@ -259,7 +259,7 @@ function FeedCardBase({
           {featured ? (
             <>
               <span
-                className={`feed-card-footer-meta feed-meta-desktop${post.type === 'news' ? ' feed-card-footer-meta--news' : ''}`}
+                className={`feed-card-footer-meta feed-meta-desktop${featuredMetaIsDomain ? ' feed-card-footer-meta--news' : ''}`}
               >
                 {featuredMeta}
               </span>
