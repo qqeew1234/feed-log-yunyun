@@ -166,7 +166,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </svg>
             <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">FeedLog</span>
           </a>
-          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant">@yunyun</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant">@yunyun</span>
         </div>
 
         <div class="flex items-center gap-gutter-sm shrink-0">
@@ -202,22 +202,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- COMPONENT: tabs-with-icon -->
           <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon">
             <div role="tablist" aria-label="피드 분류" class="flex flex-wrap items-center gap-gutter-sm">
-              <button role="tab" data-filter="all" aria-selected="true" tabindex="0" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change ease-state-change">
+              <button role="tab" data-filter="all" aria-selected="true" tabindex="0" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change ease-state-change">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">layers</span>
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">전체</span>
                 <span id="count-all" data-design-text-token="mono-sm" class="font-mono text-mono-sm opacity-90 tabular-nums">7</span>
               </button>
-              <button role="tab" data-filter="note" aria-selected="false" tabindex="-1" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+              <button role="tab" data-filter="note" aria-selected="false" tabindex="-1" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">description</span>
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">Note</span>
                 <span id="count-note" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">3</span>
               </button>
-              <button role="tab" data-filter="news" aria-selected="false" tabindex="-1" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+              <button role="tab" data-filter="news" aria-selected="false" tabindex="-1" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">newspaper</span>
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">News</span>
                 <span id="count-news" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">4</span>
               </button>
-              <button role="tab" data-filter="saved" aria-selected="false" tabindex="-1" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
+              <button role="tab" data-filter="saved" aria-selected="false" tabindex="-1" class="filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change">
                 <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bookmark</span>
                 <span data-design-text-token="label-lg" class="font-label text-label-lg">저장함</span>
                 <span id="count-saved" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">2</span>
@@ -566,8 +566,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             t.setAttribute('aria-selected', String(selected));
             t.tabIndex = selected ? 0 : -1;
             t.className = selected
-              ? 'filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change ease-state-change'
-              : 'filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change';
+              ? 'filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change ease-state-change'
+              : 'filter-tab inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change ease-state-change';
           });
           applyFeedState();
         });

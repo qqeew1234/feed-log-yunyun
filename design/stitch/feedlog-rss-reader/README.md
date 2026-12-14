@@ -25,13 +25,14 @@ Stitch 프로젝트 `projects/9642854501548929275` ("FeedLog RSS Reader")에서 
 
 - **디자인 토큰** (`src/styles/tokens.css`): Editorial Paper 팔레트(따뜻한 종이
   `#FFF8F6`/`#1D100C`, terracotta `#C2410C`, ink navy), 1px hairline 경계, 그림자·블러 없는
-  플랫 서피스, 라운드 6/8/12/16 스케일, Commissioner/Crimson Pro/Spline Sans Mono 폰트 스택.
+  플랫 서피스, 라운드 6/8/12/16 스케일(필터 탭 8px, 배지·태그 6px — 알약형 제거),
+  Commissioner/Crimson Pro/Spline Sans Mono 폰트 스택.
   기존 CSS 변수명을 유지해 컴포넌트 변경을 최소화했다.
 - **웹폰트** (`index.html`): Crimson Pro · Commissioner · Spline Sans Mono · Noto Serif KR(한글 세리프 폴백) 로드, theme-color 갱신.
 - **메인 피드**: 인트로 히어로(eyebrow + "읽고 기록한 것들의 조용한 서랍") 추가, 첫 카드를
   featured 히어로 카드로 렌더링, 데스크톱(`>=1080px`)에서 2열 매거진 그리드, 타입 칩
   (Note=terracotta / News=navy), 날짜·조회수·태그·도메인의 mono 표기, 하단 푸터 바 추가.
-- **필터/검색**: 모바일·태블릿 툴바를 Stitch `tabs-with-icon` 규약(아이콘+라벨+카운트 알약)으로,
+- **필터/검색**: 모바일·태블릿 툴바를 Stitch `tabs-with-icon` 규약(아이콘+라벨+모노 카운트, 8px 사각 탭)으로,
   검색바에 실행(→) 버튼과 포커스 시 primary 경계 적용.
 - **상세**: 점 날짜(`2026.12.14`) + 읽기 시간(`· N분 읽기`) 메타, "링크 공유" 버튼,
   이전/다음 글 내비게이션(현재 목록 순서 기준) 추가.

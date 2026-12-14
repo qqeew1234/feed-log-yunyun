@@ -159,7 +159,7 @@ typography:
 
 ## Layout & Spacing
 
-Desktop uses a centered max-width reading frame (`1120px`) with a top global header, a featured Note/News hero band, and a two-column magazine grid below. Mobile collapses cleanly into a single-column stream with horizontal filter pills and `16px` page margins. A strict `4px` / `8px` spacing scale keeps card padding (`24px` on desktop, `16px` on mobile) and stream gaps (`16px`) aligned.
+Desktop uses a centered max-width reading frame (`1120px`) with a top global header, a featured Note/News hero band, and a two-column magazine grid below. Mobile collapses cleanly into a single-column stream with horizontal filter tabs and `16px` page margins. A strict `4px` / `8px` spacing scale keeps card padding (`24px` on desktop, `16px` on mobile) and stream gaps (`16px`) aligned.
 
 ```yaml
 spacing:
@@ -178,7 +178,7 @@ Flat architectural layering replaces drop shadows. Hierarchy is established by s
 
 ## Shapes
 
-Crisp architectural corners (`8px` default on cards and inputs, `6px` on small badges/buttons, `9999px` on count pills and filter chips) keep the feed structured and editorial without feeling overly soft.
+Crisp architectural corners (`8px` default on cards, inputs, and filter tabs; `6px` on small badges and tags) keep the feed structured and editorial without pill shapes.
 
 ```yaml
 rounded:
