@@ -153,13 +153,38 @@
   -webkit-user-drag: none;
 }
 
-/* 목업 헤더 브랜드: FeedLog 로고 + @yunyun 칩 (간격 8px) */
+/* 브랜드 락업 (Standard): 허브 로고·디바이더·서비스 로고 간격 12px, 로고 32×32 1:1 */
 .brand-cluster {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 12px;
   min-width: 0;
   color: var(--color-text-strong);
+}
+
+.yunyun-hub-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 6px;
+  line-height: 0;
+  text-decoration: none;
+}
+
+.yunyun-hub-link img {
+  width: 32px;
+  height: 32px;
+  display: block;
+}
+
+/* '/' 텍스트가 아닌 CSS 수직선 디바이더 — currentColor로 라이트/다크 자동 대응 */
+.brand-divider {
+  width: 1px;
+  height: 18px;
+  background: currentColor;
+  opacity: 0.2;
+  flex-shrink: 0;
 }
 
 .feedlog-logo {
@@ -2285,9 +2310,18 @@
     margin: calc(0px - var(--space-5)) calc(0px - var(--space-4)) 0;
   }
 
-  /* < 640px: Compact 프리셋 (로고 28px · 간격 8px) */
+  /* < 640px: Compact 프리셋 (로고 28×28 · 디바이더 16px · 간격 8px) */
   .brand-cluster {
     gap: 8px;
+  }
+
+  .yunyun-hub-link img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand-divider {
+    height: 16px;
   }
 
   .feedlog-logo {

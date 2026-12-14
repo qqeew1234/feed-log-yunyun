@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { FeedLogLogo } from './FeedLogLogo.tsx';
 import { EditIcon } from './Icons.tsx';
 import { MaterialIcon } from './MaterialIcon.tsx';
+import { YunyunHubLogo } from './YunyunHubLogo.tsx';
 
 interface GlobalHeaderProps {
   isDark: boolean;
@@ -15,9 +16,8 @@ interface GlobalHeaderProps {
 
 /**
  * yunyun.page 표준 상단 통합 헤더.
- * 좌측 브랜드는 [윤윤 허브 아이콘] | [FeedLog 로고] 1:1 클러스터,
- * 우측은 RSS·테마 아이콘 액션만 둔다 (어드민은 데스크톱 사이드바 하단 텍스트 링크,
- * 모바일에서는 이 헤더의 작은 텍스트 링크로만 노출).
+ * 좌측 브랜드 락업: [허브 로고] CSS 디바이더 [서비스 워드마크 SVG] (Standard 32px / 모바일 Compact 28px).
+ * 우측은 관리자·RSS·테마 액션. 헤더 자체의 레이아웃·높이·여백·배경은 기존 스타일 유지.
  */
 export function GlobalHeader({
   isDark,
@@ -50,6 +50,8 @@ export function GlobalHeader({
     <header ref={headerRef} className="global-header">
       <div className="global-header-inner">
         <div className="brand-cluster">
+          <YunyunHubLogo isDark={isDark} />
+          <span className="brand-divider" aria-hidden="true" />
           <a
             href="/"
             className="brand-lockup"
@@ -62,7 +64,6 @@ export function GlobalHeader({
             }}
           >
             <FeedLogLogo />
-            <span className="brand-yunyun-chip">@yunyun</span>
           </a>
         </div>
 
