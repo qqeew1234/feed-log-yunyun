@@ -531,7 +531,7 @@ export function App() {
                 mediaOrigin={mediaOrigin}
                 onNotify={showToast}
                 onSaved={() => {
-                  showToast('새 피드를 게시했습니다.', 'success');
+                  showToast('피드가 저장되었습니다.', 'success');
                   void loadFeed();
                 }}
               />
@@ -567,11 +567,13 @@ export function App() {
               <div className="state-title">
                 {activeTab === 'bookmarks'
                   ? '저장한 피드가 아직 없습니다.'
-                  : '표시할 피드가 없습니다.'}
+                  : selectedTag || debouncedQuery
+                    ? '조건에 맞는 피드가 없습니다.'
+                    : '표시할 피드가 없습니다.'}
               </div>
               <div className="state-desc">
                 {selectedTag || debouncedQuery
-                  ? '검색어나 태그 필터를 해제해 보세요.'
+                  ? '검색어나 필터를 변경해 보세요.'
                   : isAdmin
                     ? '위 컴포저에서 첫 번째 Note 또는 News를 올려보세요.'
                     : '아직 등록된 기록이 없습니다.'}

@@ -99,6 +99,25 @@ export function PostDetailModal({
 
         {post.title && <h2 className="modal-detail-title">{post.title}</h2>}
 
+        {/* Stitch 상세 규약 — 태그는 제목 바로 아래, 본문 위 */}
+        {post.tags.length > 0 && (
+          <div className="card-tags-row">
+            {post.tags.map((tag) => (
+              <button
+                key={tag.id}
+                type="button"
+                className="card-tag-pill"
+                onClick={() => {
+                  onSelectTag(tag.slug);
+                  onClose();
+                }}
+              >
+                #{tag.name}
+              </button>
+            ))}
+          </div>
+        )}
+
         <MarkdownBody className="feed-card-body markdown-prose">{post.body}</MarkdownBody>
 
         {post.type === 'news' && post.linkUrl && (
@@ -175,26 +194,9 @@ export function PostDetailModal({
           </div>
         )}
 
-        {post.tags.length > 0 && (
-          <div className="card-tags-row">
-            {post.tags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                className="card-tag-pill"
-                onClick={() => {
-                  onSelectTag(tag.slug);
-                  onClose();
-                }}
-              >
-                #{tag.name}
-              </button>
-            ))}
-          </div>
-        )}
-
         <div className="feed-card-footer">
-          <div className="feed-footer-left">
+          <span className="detail-author">작성자 @yunyun · 공개 아카이브</span>
+          <div className="feed-footer-right">
             <button type="button" className="glass-btn" onClick={() => onShare(post)} title="퍼머링크 복사">
               <ShareIcon />
               <span>링크 공유</span>

@@ -1,7 +1,12 @@
 import { Suspense, lazy, memo, useState, type ReactNode } from 'react';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia } from '../../shared/types.ts';
-import { formatCompactCount, formatFullDateTime, formatRelativeTime } from '../utils/format.ts';
+import {
+  estimateReadingMinutes,
+  formatCompactCount,
+  formatFullDateTime,
+  formatRelativeTime,
+} from '../utils/format.ts';
 
 // react-markdown/remark-gfm은 무거운 파서라 초기 번들에서 분리한다.
 // 청크가 도착하기 전에는 본문을 평문으로 먼저 보여주고 도착 즉시 마크다운으로 교체한다.
@@ -266,6 +271,16 @@ function FeedCardBase({
 
       <div className="feed-card-footer">
         <div className="feed-footer-left">
+          {/* Stitch featured 카드 푸터 좌측 메타 — News 도메인 / Note 읽기 시간 */}
+          {featured && (
+            <span
+              className={`feed-card-footer-meta${post.type === 'news' ? ' feed-card-footer-meta--news' : ''}`}
+            >
+              {post.type === 'news' && (post.linkDomain || post.linkUrl)
+                ? post.linkDomain || post.linkUrl
+                : `yunyun.page · ${estimateReadingMinutes(post.body)}분 읽기`}
+            </span>
+          )}
           <button
             type="button"
             className="card-action-btn"

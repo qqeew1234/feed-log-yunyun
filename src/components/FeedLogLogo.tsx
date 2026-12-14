@@ -20,11 +20,11 @@ export function FeedLogLogo() {
           <stop offset="100%" style={{ stopColor: 'var(--brand-primary-strong)' }} />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${gradientId})`} />
-      <rect x="8" y="8" width="16" height="3.4" rx="1.7" fill="#ffffff" />
-      <rect x="8" y="14.6" width="11" height="3.4" rx="1.7" fill="#ffffff" fillOpacity="0.92" />
-      <rect x="8" y="21.2" width="6.5" height="3.4" rx="1.7" fill="#ffffff" fillOpacity="0.8" />
-      <circle cx="20" cy="23.2" r="2.3" fill="#ffffff" />
+      <rect width="32" height="32" rx="8" fill={`url(#${gradientId})`} />
+      <rect x="8" y="8.5" width="16" height="3.2" rx="1.6" fill="#ffffff" />
+      <rect x="8" y="14.5" width="11" height="3.2" rx="1.6" fill="#ffffff" fillOpacity="0.9" />
+      <rect x="8" y="20.5" width="6.5" height="3.2" rx="1.6" fill="#ffffff" fillOpacity="0.8" />
+      <circle cx="20.5" cy="22.1" r="2.1" fill="#ffffff" />
       <text x="41" y="22" className="feedlog-logo-text">
         FeedLog
       </text>

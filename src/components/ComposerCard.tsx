@@ -8,7 +8,16 @@ import {
   updatePost,
   uploadMediaFile,
 } from '../services/api.ts';
-import { AlertIcon, CloseIcon, ExternalLinkIcon, ImageIcon, LinkIcon, PinIcon } from './Icons.tsx';
+import {
+  AlertIcon,
+  CloseIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  ImageIcon,
+  LinkIcon,
+  NewspaperIcon,
+  PinIcon,
+} from './Icons.tsx';
 import { MarkdownBody } from './MarkdownBody.tsx';
 
 interface ComposerCardProps {
@@ -275,16 +284,20 @@ export function ComposerCard({
               setNotePreview(false);
             }}
             aria-pressed={type === 'news'}
+            aria-label="News (링크+코멘트)"
           >
-            News (링크+코멘트)
+            <NewspaperIcon width={15} height={15} />
+            <span>News</span>
           </button>
           <button
             type="button"
             className={`composer-type-btn ${type === 'note' ? 'is-active' : ''}`}
             onClick={() => setType('note')}
             aria-pressed={type === 'note'}
+            aria-label="Note (심층 정리)"
           >
-            Note (심층 정리)
+            <FileTextIcon width={15} height={15} />
+            <span>Note</span>
           </button>
         </div>
 
@@ -318,10 +331,10 @@ export function ComposerCard({
           <input
             id={`${uid}-title`}
             type="text"
-            className="glass-field"
+            className="composer-title-field"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="노트 제목 (선택 사항이지만 Note에서는 권장)"
+            placeholder="피드 제목을 입력하세요..."
             maxLength={200}
             aria-label="노트 제목"
           />

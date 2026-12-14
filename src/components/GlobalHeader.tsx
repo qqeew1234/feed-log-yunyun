@@ -60,6 +60,7 @@ export function GlobalHeader({
             }}
           >
             <FeedLogLogo />
+            <span className="brand-yunyun-chip">@yunyun</span>
           </a>
         </div>
 

@@ -64,9 +64,7 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
           </button>
         </div>
 
-        <p className="modal-text">
-          글 작성·수정·삭제와 이미지 업로드는 어드민 인증 후 이용할 수 있습니다.
-        </p>
+        <p className="modal-text">Note와 News를 작성하고 아카이브를 관리합니다.</p>
 
         <div>
           <label className="composer-field-label" htmlFor="admin-password">
@@ -79,7 +77,7 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
               className="glass-field"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="어드민 비밀번호 입력"
+              placeholder="비밀번호 입력"
               autoComplete="current-password"
               autoFocus
             />
@@ -97,18 +95,20 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
 
         {error && <div className="composer-field-error">{error}</div>}
 
-        <div className="modal-actions">
-          <button type="button" className="glass-btn" onClick={onClose}>
-            취소
-          </button>
-          <button type="submit" className="glass-btn-primary" disabled={submitting || !password.trim()}>
-            {submitting ? '확인 중...' : '로그인'}
+        <button
+          type="submit"
+          className="glass-btn-primary modal-login-submit"
+          disabled={submitting || !password.trim()}
+        >
+          {submitting ? '확인 중...' : '로그인'}
+        </button>
+
+        <div className="modal-login-footer">
+          <span className="modal-login-domain">yunyun.page · Admin</span>
+          <button type="button" className="sidebar-reset-link" onClick={onClose}>
+            공개 아카이브 보기
           </button>
         </div>
-
-        <button type="button" className="sidebar-reset-link" onClick={onClose}>
-          공개 아카이브 보기
-        </button>
       </form>
     </div>
   );
