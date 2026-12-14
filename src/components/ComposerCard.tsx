@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia, PostType, TagSummary } from '../../shared/types.ts';
 import {
@@ -57,6 +57,8 @@ export function ComposerCard({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  // 편집 모달과 인라인 컴포저가 함께 떠 있어도 필드 id가 겹치지 않게 접두사를 둔다
+  const uid = useId().replace(/:/g, '');
 
   useEffect(() => {
     if (!initialPost) return;
@@ -309,17 +311,27 @@ export function ComposerCard({
       </div>
 
       {type === 'note' && (
-        <input
-          type="text"
-          className="glass-field"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="노트 제목 (선택 사항이지만 Note에서는 권장)"
-          maxLength={200}
-          aria-label="노트 제목"
-        />
+        <>
+          <label className="composer-field-label" htmlFor={`${uid}-title`}>
+            제목
+          </label>
+          <input
+            id={`${uid}-title`}
+            type="text"
+            className="glass-field"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="노트 제목 (선택 사항이지만 Note에서는 권장)"
+            maxLength={200}
+            aria-label="노트 제목"
+          />
+        </>
       )}
 
+      <div>
+        <label className="composer-field-label" htmlFor={`${uid}-body`}>
+          본문 또는 한 줄 요약
+        </label>
       {notePreview && type === 'note' ? (
         body.trim() ? (
           <MarkdownBody className="glass-field markdown-prose composer-preview-field">{body}</MarkdownBody>
@@ -329,6 +341,7 @@ export function ComposerCard({
       ) : (
         <>
           <textarea
+            id={`${uid}-body`}
             ref={bodyRef}
             className={`glass-field glass-textarea ${type === 'note' ? 'composer-textarea--note' : 'composer-textarea--news'}`}
             value={body}
@@ -360,10 +373,16 @@ export function ComposerCard({
           </div>
         </>
       )}
+      </div>
 
+      <div>
+        <label className="composer-field-label" htmlFor={`${uid}-link`}>
+          원문 URL
+        </label>
       <div className="composer-url-row">
         <div className="composer-url-input">
           <input
+            id={`${uid}-link`}
             type="url"
             className="glass-field"
             value={linkUrl}
@@ -391,6 +410,7 @@ export function ComposerCard({
           <LinkIcon />
           <span>{fetchingPreview ? '추출 중...' : '미리보기'}</span>
         </button>
+      </div>
       </div>
 
       {linkUrl.trim() && (linkTitle || linkDomain) && (
@@ -431,6 +451,9 @@ export function ComposerCard({
       )}
 
       <div>
+        <label className="composer-field-label" htmlFor={`${uid}-tag`}>
+          태그 (#으로 구분)
+        </label>
         <div className="composer-tag-box">
           {tags.map((tag) => (
             <span key={tag} className="composer-tag-chip">
@@ -446,6 +469,7 @@ export function ComposerCard({
             </span>
           ))}
           <input
+            id={`${uid}-tag`}
             type="text"
             className="composer-tag-input"
             value={tagInput}

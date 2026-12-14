@@ -40,6 +40,55 @@
   min-width: 0;
 }
 
+/* Stitch 인트로 히어로 — eyebrow(mono) + serif 헤드라인, 하단 hairline */
+.feed-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--glass-border-subtle);
+}
+
+.feed-hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  color: var(--brand-primary);
+}
+
+.feed-hero-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text-strong);
+  text-wrap: balance;
+}
+
+/* Stitch 하단 푸터 바 */
+.app-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--glass-border-subtle);
+  background-color: var(--surface-header);
+}
+
+.app-footer-inner {
+  width: 100%;
+  max-width: var(--shell-max);
+  margin: 0 auto;
+  padding: var(--space-4) var(--shell-pad-x);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-hint);
+}
+
 /* ==========================================================================
    상단 통합 글로벌 헤더 (yunyun.page 표준 — 전 화면 고정)
    ========================================================================== */
@@ -47,9 +96,7 @@
   position: sticky;
   top: 0;
   z-index: 60;
-  background-color: color-mix(in srgb, var(--surface-content) 80%, transparent);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background-color: var(--surface-header);
   border-bottom: 1px solid var(--glass-border-subtle);
 }
 
@@ -199,27 +246,25 @@
 
 .feed-toolbar-group {
   display: inline-flex;
-  gap: 3px;
-  padding: 3px;
-  border-radius: var(--radius-control);
-  background-color: var(--glass-bg-subtle);
-  border: 1px solid var(--glass-border-subtle);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
+/* Stitch tabs-with-icon: 둥근 알약 + 카운트, 활성은 primary 알약 */
 .feed-toolbar-btn {
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: calc(var(--radius-control) - 3px);
-  background: transparent;
-  color: var(--color-text-hint);
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-content);
+  color: var(--color-text-subtle);
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   transition:
     background-color var(--dur-fast) ease,
     border-color var(--dur-fast) ease,
@@ -227,13 +272,22 @@
 }
 
 .feed-toolbar-btn:hover {
+  background-color: var(--glass-bg-subtle);
   color: var(--color-text-strong);
 }
 
-/* 활성 표시는 배경 틴트만 바꾼다 — 테두리가 생겼다 사라지면 크기가 튀어 보인다 */
 .feed-toolbar-btn.is-active {
-  background-color: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
-  color: var(--color-text-strong);
+  background-color: var(--pill-active-bg);
+  border-color: transparent;
+  color: var(--pill-active-text);
+}
+
+.feed-toolbar-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
 }
 
 .feed-toolbar-btn--icon {
@@ -326,6 +380,9 @@
 }
 
 .mobile-tag-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   opacity: 0.78;
 }
 
@@ -397,8 +454,10 @@
 }
 
 .rail-count-pill {
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   padding: 2px 8px;
   border-radius: 9999px;
   background-color: var(--glass-bg-subtle);
@@ -561,12 +620,16 @@
 }
 
 .search-bar-card {
-  /* 카드와 통일한 rounded-lg(20px) 곡률 */
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-control);
   padding: 10px var(--space-4);
   display: flex;
   align-items: center;
   gap: 10px;
+  transition: border-color var(--dur-fast) ease;
+}
+
+.search-bar-card:focus-within {
+  border-color: var(--brand-primary);
 }
 
 .search-input-wrap {
@@ -638,7 +701,8 @@
 }
 
 .search-sort-btn.is-active {
-  background-color: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
+  background-color: var(--glass-bg-hover);
+  border-color: var(--brand-primary);
   color: var(--color-text-strong);
 }
 
@@ -858,6 +922,37 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-danger);
+}
+
+/* Stitch compose 필드 라벨 규약 */
+.composer-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-text-hint);
+}
+
+/* 어드민 비밀번호 표시 토글 */
+.password-field-wrap {
+  position: relative;
+}
+
+.password-field-wrap .glass-field {
+  padding-right: 52px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
 }
 
 .composer-upload-status {
@@ -1138,8 +1233,29 @@
   gap: var(--space-4);
 }
 
+/* Stitch 매거진 그리드: 데스크톱 2열, 대표 카드는 전체폭 히어로 */
+@media (min-width: 1080px) {
+  .feed-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .feed-list .feed-card {
+    height: 100%;
+  }
+
+  .feed-list .feed-card--featured {
+    grid-column: 1 / -1;
+  }
+
+  .feed-list .feed-load-more {
+    grid-column: 1 / -1;
+  }
+}
+
 .feed-card {
-  padding: var(--space-5) 22px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1180,22 +1296,29 @@
   min-width: 0;
 }
 
-/* 타입·고정 라벨은 알약 박스 없이 낮은 명도의 텍스트 메타데이터로만 표현한다 */
+/* Stitch 타입 칩: Note=terracotta 틴트, News=ink-navy 틴트, 6px 라운드 박스 */
 .type-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-size: var(--text-xs);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
 .type-pill--news {
-  color: var(--glass-badge-text);
+  color: var(--news-badge-text);
+  background-color: var(--news-badge-bg);
+  border-color: var(--news-badge-border);
 }
 
 .type-pill--note {
   color: var(--note-badge-text);
+  background-color: var(--note-badge-bg);
+  border-color: var(--note-badge-border);
 }
 
 .pin-pill {
@@ -1207,10 +1330,12 @@
   font-weight: 600;
 }
 
-/* 메타데이터(날짜·조회수)는 본문보다 낮은 명도로 눌러 노이즈를 줄인다 (zinc-500 계열) */
+/* 메타데이터(날짜·조회수)는 Spline Sans Mono로 Stitch mono-sm 규약을 따른다 */
 .feed-time {
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-hint);
 }
 
@@ -1218,19 +1343,29 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 500;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-hint);
   flex-shrink: 0;
 }
 
 .feed-card-title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 800;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
   color: var(--color-text-strong);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  line-height: 1.32;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* 대표(첫) 카드 — Stitch featured hero 카드 타이포 */
+.feed-card--featured .feed-card-title {
+  font-size: var(--text-display);
+  line-height: 1.22;
 }
 
 /* 제목은 실제 버튼 — 키보드로도 카드 상세를 열 수 있다. */
@@ -1286,9 +1421,11 @@
 .markdown-prose h2,
 .markdown-prose h3 {
   margin: 18px 0 8px 0;
+  font-family: var(--font-serif);
+  font-weight: 600;
   color: var(--color-text-strong);
   line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .markdown-prose h1 {
@@ -1411,8 +1548,7 @@
 
 .link-preview-card:hover {
   border-color: var(--brand-primary);
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+  background-color: var(--glass-bg-hover);
 }
 
 .link-preview-thumb {
@@ -1452,8 +1588,9 @@
 }
 
 .link-preview-domain {
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-hint);
   display: inline-flex;
   align-items: center;
@@ -1489,8 +1626,9 @@
 }
 
 .link-ref-domain {
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text-hint);
   white-space: nowrap;
   overflow: hidden;
@@ -1605,8 +1743,9 @@
   border: 1px solid var(--glass-border);
   background-color: var(--glass-bg-subtle);
   color: var(--color-text-default);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -1682,7 +1821,8 @@
 }
 
 .card-action-btn.is-bookmarked {
-  color: var(--color-danger);
+  color: var(--glass-badge-text);
+  background-color: var(--glass-badge-bg);
 }
 
 .card-action-btn.is-danger:hover {
@@ -1769,7 +1909,6 @@
   justify-content: center;
   background: var(--brand-gradient);
   color: #ffffff;
-  box-shadow: 0 8px 22px var(--brand-glow);
   margin-bottom: 2px;
 }
 
@@ -1872,23 +2011,27 @@
 
 .modal-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 800;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
   color: var(--color-text-strong);
 }
 
 .modal-detail-title {
   margin: 0;
-  font-size: var(--text-xl);
-  font-weight: 800;
-  line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
   color: var(--color-text-strong);
+  text-wrap: balance;
 }
 
 .glass-btn.is-bookmarked {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
+  color: var(--glass-badge-text);
+  border-color: var(--brand-primary);
+  background-color: var(--glass-badge-bg);
 }
 
 .modal-text {
@@ -1901,6 +2044,65 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+/* 상세 이전/다음 글 내비게이션 (Stitch detail footer) */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--glass-border-subtle);
+}
+
+@media (min-width: 640px) {
+  .post-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .post-nav-item--next {
+    text-align: right;
+  }
+}
+
+.post-nav-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-content);
+  color: inherit;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+
+.post-nav-item:hover {
+  background-color: var(--glass-bg-subtle);
+  border-color: var(--brand-primary);
+}
+
+.post-nav-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-hint);
+}
+
+.post-nav-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--color-text-strong);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .btn-danger {
@@ -2026,7 +2228,6 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 12px 28px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition:
     transform var(--dur-fast) ease,
     filter var(--dur-fast) ease;
@@ -2233,6 +2434,14 @@
 
   .feed-card-title {
     font-size: 18px;
+  }
+
+  .feed-card--featured .feed-card-title {
+    font-size: 28px;
+  }
+
+  .feed-hero-title {
+    font-size: 20px;
   }
 
   .modal-panel {

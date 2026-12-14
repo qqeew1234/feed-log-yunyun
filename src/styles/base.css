@@ -17,16 +17,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100dvh;
-  font-family:
-    "Pretendard Variable",
-    Pretendard,
-    -apple-system,
-    BlinkMacSystemFont,
-    system-ui,
-    "Apple SD Gothic Neo",
-    "Malgun Gothic",
-    "Noto Sans KR",
-    sans-serif;
+  font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   word-break: keep-all;
@@ -264,7 +255,7 @@ select {
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  box-shadow: 0 6px 18px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  box-shadow: none;
   transition:
     transform var(--dur-fast) ease,
     filter var(--dur-base) ease,
@@ -443,9 +434,6 @@ mark {
 @media (hover: hover) and (pointer: fine) {
   .glass-card:hover {
     background-color: var(--glass-bg-hover);
-    box-shadow: var(--glass-shadow-hover), var(--glass-highlight);
-    border-color: var(--glass-border-strong);
-    transform: translateY(-1px);
   }
 
   .glass-btn:hover:not(:disabled) {
@@ -454,7 +442,6 @@ mark {
   }
 
   .glass-btn-primary:hover:not(:disabled) {
-    filter: brightness(1.05);
-    box-shadow: 0 10px 26px var(--brand-glow), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    filter: brightness(1.06);
   }
 }

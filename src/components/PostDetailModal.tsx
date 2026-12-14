@@ -1,9 +1,15 @@
+import { useEffect } from 'react';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia } from '../../shared/types.ts';
 import { useEscape } from '../hooks/useEscape.ts';
 import { useModal } from '../hooks/useModal.ts';
 import { MarkdownBody } from './MarkdownBody.tsx';
-import { formatCompactCount, formatFullDateTime } from '../utils/format.ts';
+import {
+  estimateReadingMinutes,
+  formatCompactCount,
+  formatDotDate,
+  formatFullDateTime,
+} from '../utils/format.ts';
 import {
   BookmarkIcon,
   ChevronRightIcon,
@@ -20,11 +26,15 @@ interface PostDetailModalProps {
   mediaOrigin: string;
   isBookmarked: boolean;
   suspended?: boolean;
+  /** 현재 목록 기준 이전/다음 글 (Stitch detail footer 규약) */
+  prevPost?: PostItem | null;
+  nextPost?: PostItem | null;
   onClose: () => void;
   onSelectTag: (slug: string) => void;
   onToggleBookmark: (id: string) => void;
   onShare: (post: PostItem) => void;
   onOpenMedia: (post: PostItem, mediaList: PostMedia[], index: number) => void;
+  onOpenPost?: (post: PostItem) => void;
 }
 
 export function PostDetailModal({
@@ -32,14 +42,22 @@ export function PostDetailModal({
   mediaOrigin,
   isBookmarked,
   suspended = false,
+  prevPost = null,
+  nextPost = null,
   onClose,
   onSelectTag,
   onToggleBookmark,
   onShare,
   onOpenMedia,
+  onOpenPost,
 }: PostDetailModalProps) {
   const panelRef = useModal<HTMLDivElement>(!suspended);
   useEscape(!suspended, onClose);
+
+  // 이전/다음 글로 이동하면 패널을 맨 위로 되돌린다
+  useEffect(() => {
+    panelRef.current?.scrollTo({ top: 0 });
+  }, [post.id, panelRef]);
 
   return (
     <div
@@ -59,9 +77,10 @@ export function PostDetailModal({
               {post.type === 'note' ? <FileTextIcon width={13} height={13} /> : <NewspaperIcon width={13} height={13} />}
               <span>{post.type === 'note' ? 'Note' : 'News'}</span>
             </span>
-            <time className="feed-time" dateTime={post.createdAt}>
-              {formatFullDateTime(post.createdAt)}
+            <time className="feed-time" dateTime={post.createdAt} title={formatFullDateTime(post.createdAt)}>
+              {formatDotDate(post.createdAt)}
             </time>
+            <span className="feed-time">· {estimateReadingMinutes(post.body)}분 읽기</span>
             <span className="feed-meta-views">
               <EyeIcon width={14} height={14} />
               <span>{formatCompactCount(post.viewCount)}</span>
@@ -176,9 +195,9 @@ export function PostDetailModal({
 
         <div className="feed-card-footer">
           <div className="feed-footer-left">
-            <button type="button" className="glass-btn" onClick={() => onShare(post)}>
+            <button type="button" className="glass-btn" onClick={() => onShare(post)} title="퍼머링크 복사">
               <ShareIcon />
-              <span>퍼머링크 복사</span>
+              <span>링크 공유</span>
             </button>
             <button
               type="button"
@@ -191,6 +210,29 @@ export function PostDetailModal({
             </button>
           </div>
         </div>
+
+        {(prevPost || nextPost) && onOpenPost && (
+          <nav className="post-nav" aria-label="이전 및 다음 글">
+            {prevPost ? (
+              <button type="button" className="post-nav-item" onClick={() => onOpenPost(prevPost)}>
+                <span className="post-nav-label">이전 글 · {prevPost.type === 'note' ? 'Note' : 'News'}</span>
+                <span className="post-nav-title">{prevPost.title || '제목 없는 기록'}</span>
+              </button>
+            ) : (
+              <span />
+            )}
+            {nextPost && (
+              <button
+                type="button"
+                className="post-nav-item post-nav-item--next"
+                onClick={() => onOpenPost(nextPost)}
+              >
+                <span className="post-nav-label">다음 글 · {nextPost.type === 'note' ? 'Note' : 'News'}</span>
+                <span className="post-nav-title">{nextPost.title || '제목 없는 기록'}</span>
+              </button>
+            )}
+          </nav>
+        )}
       </div>
     </div>
   );

@@ -458,12 +458,19 @@ export function App() {
     return tags.find((t) => t.slug === selectedTag)?.name ?? selectedTag;
   }, [selectedTag, tags]);
 
+  // 상세 이전/다음 글 — 현재 표시 목록 순서 기준 (Stitch detail footer)
+  const detailIndex = detailPost ? displayedPosts.findIndex((p) => p.id === detailPost.id) : -1;
+  const prevPost = detailIndex > 0 ? displayedPosts[detailIndex - 1] : null;
+  const nextPost =
+    detailIndex >= 0 && detailIndex < displayedPosts.length - 1
+      ? displayedPosts[detailIndex + 1]
+      : null;
+
   return (
     <>
       <a href="#main-feed" className="skip-link">
         본문으로 건너뛰기
       </a>
-      <h1 className="sr-only">FeedLog (@yunyun) — Note + News 아카이브</h1>
       <AmbientBackground />
 
       <div className={`app-shell ${tags.length > 0 ? 'has-right' : 'no-right'}`}>
@@ -486,6 +493,12 @@ export function App() {
         />
 
         <main className="center-feed-col" id="main-feed" tabIndex={-1}>
+          {/* Stitch 인트로 히어로 */}
+          <section className="feed-hero" aria-label="아카이브 소개">
+            <span className="feed-hero-eyebrow">NOTE + NEWS ARCHIVE</span>
+            <h1 className="feed-hero-title">읽고 기록한 것들의 조용한 서랍</h1>
+          </section>
+
           {/* 데스크톱에서는 정렬이 검색바 안에 통합되고 툴바는 숨겨지며,
               그 이하에서는 display:contents로 기존 세로 흐름을 유지한다. */}
           <div className="search-sort-row">
@@ -507,6 +520,7 @@ export function App() {
               selectedTag={selectedTag}
               onSelectTag={setSelectedTag}
               bookmarkCount={bookmarkCount}
+              stats={stats}
             />
           </div>
 
@@ -570,10 +584,11 @@ export function App() {
             </div>
           ) : (
             <div className="feed-list" aria-busy={loading || undefined}>
-              {displayedPosts.map((post) => (
+              {displayedPosts.map((post, index) => (
                 <FeedCard
                   key={post.id}
                   post={post}
+                  featured={index === 0}
                   mediaOrigin={mediaOrigin}
                   selectedTag={selectedTag}
                   query={debouncedQuery}
@@ -612,6 +627,13 @@ export function App() {
         />
       </div>
 
+      <footer className="app-footer">
+        <div className="app-footer-inner">
+          <span>FeedLog (@yunyun) · Note + News 아카이브</span>
+          <span>RSS 2.0 · yunyun.page</span>
+        </div>
+      </footer>
+
       {isAdmin && !detailPost && !editingPost && !deleteTarget && !showLoginModal && (
         <button
           type="button"
@@ -630,6 +652,9 @@ export function App() {
             mediaOrigin={mediaOrigin}
             isBookmarked={isBookmarked(detailPost.id)}
             suspended={Boolean(lightboxState)}
+            prevPost={prevPost}
+            nextPost={nextPost}
+            onOpenPost={handleOpenDetail}
             onClose={handleCloseDetail}
             onSelectTag={handleSelectTagFromDetail}
             onToggleBookmark={handleToggleBookmark}

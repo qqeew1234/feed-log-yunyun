@@ -23,6 +23,8 @@ import {
 
 interface FeedCardProps {
   post: PostItem;
+  /** 목록 첫 카드 — Stitch featured hero 카드로 크게 렌더링 */
+  featured?: boolean;
   mediaOrigin: string;
   selectedTag: string | null;
   query?: string;
@@ -64,6 +66,7 @@ const MAX_VISIBLE_TAGS = 5;
 
 function FeedCardBase({
   post,
+  featured = false,
   mediaOrigin,
   selectedTag,
   query,
@@ -88,7 +91,7 @@ function FeedCardBase({
   const hiddenTagCount = post.tags.length - visibleTags.length;
 
   return (
-    <article className={`glass-card feed-card feed-card--${post.type}`}>
+    <article className={`glass-card feed-card feed-card--${post.type}${featured ? ' feed-card--featured' : ''}`}>
       <div className="feed-card-header">
         <div className="feed-card-meta">
           <span className={`type-pill ${post.type === 'note' ? 'type-pill--note' : 'type-pill--news'}`}>

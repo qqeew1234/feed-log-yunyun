@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FeedSort } from '../../shared/types.ts';
-import { CloseIcon, SearchIcon } from './Icons.tsx';
+import { ArrowRightIcon, CloseIcon, SearchIcon } from './Icons.tsx';
 
 interface SearchHeaderProps {
   query: string;
@@ -128,6 +128,15 @@ export function SearchHeader({
             <CloseIcon width={16} height={16} />
           </button>
         )}
+        <button
+          type="button"
+          className="sidebar-reset-link"
+          onClick={() => commitSearch(query)}
+          aria-label="검색 실행"
+          title="검색 실행"
+        >
+          <ArrowRightIcon />
+        </button>
         {sort && onSelectSort && (
           <div className="search-sort-controls" role="group" aria-label="정렬">
             {SORT_OPTIONS.map((option) => (

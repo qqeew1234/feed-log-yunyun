@@ -1,5 +1,6 @@
-import type { FeedSort, TagSummary } from '../../shared/types.ts';
-import { BookmarkIcon } from './Icons.tsx';
+import type { ReactNode } from 'react';
+import type { ArchiveStats, FeedSort, TagSummary } from '../../shared/types.ts';
+import { BookmarkIcon, FileTextIcon, LayersIcon, NewspaperIcon } from './Icons.tsx';
 import type { FeedTab } from './LeftFloatingRail.tsx';
 
 interface FeedToolbarProps {
@@ -11,12 +12,19 @@ interface FeedToolbarProps {
   selectedTag: string | null;
   onSelectTag: (slug: string | null) => void;
   bookmarkCount: number;
+  stats: ArchiveStats;
 }
 
-const TYPE_OPTIONS: { value: FeedTab; label: string }[] = [
-  { value: 'all', label: '전체' },
-  { value: 'note', label: 'Note' },
-  { value: 'news', label: 'News' },
+/* Stitch tabs-with-icon 규약: 아이콘 + 라벨 + mono 카운트 */
+const TYPE_OPTIONS: {
+  value: FeedTab;
+  label: string;
+  icon: () => ReactNode;
+  count: (stats: ArchiveStats) => number;
+}[] = [
+  { value: 'all', label: '전체', icon: () => <LayersIcon width={15} height={15} />, count: (s) => s.totalCount },
+  { value: 'note', label: 'Note', icon: () => <FileTextIcon width={15} height={15} />, count: (s) => s.noteCount },
+  { value: 'news', label: 'News', icon: () => <NewspaperIcon width={15} height={15} />, count: (s) => s.newsCount },
 ];
 
 const SORT_OPTIONS: { value: FeedSort; label: string }[] = [
@@ -39,6 +47,7 @@ export function FeedToolbar({
   selectedTag,
   onSelectTag,
   bookmarkCount,
+  stats,
 }: FeedToolbarProps) {
   return (
     <div className="feed-toolbar">
@@ -52,18 +61,22 @@ export function FeedToolbar({
               onClick={() => onSelectTab(option.value)}
               aria-pressed={activeTab === option.value}
             >
-              {option.label}
+              {option.icon()}
+              <span>{option.label}</span>
+              <span className="feed-toolbar-count">{option.count(stats)}</span>
             </button>
           ))}
           <button
             type="button"
-            className={`feed-toolbar-btn feed-toolbar-btn--icon ${activeTab === 'bookmarks' ? 'is-active' : ''}`}
+            className={`feed-toolbar-btn ${activeTab === 'bookmarks' ? 'is-active' : ''}`}
             onClick={() => onSelectTab('bookmarks')}
             aria-pressed={activeTab === 'bookmarks'}
             aria-label={`저장함 (${bookmarkCount}개)`}
             title={`저장함 (${bookmarkCount}개)`}
           >
             <BookmarkIcon filled={activeTab === 'bookmarks'} width={15} height={15} />
+            <span>저장함</span>
+            <span className="feed-toolbar-count">{bookmarkCount}</span>
           </button>
         </div>
 

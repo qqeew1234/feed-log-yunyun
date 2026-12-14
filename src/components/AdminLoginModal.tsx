@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useEscape } from '../hooks/useEscape.ts';
 import { useModal } from '../hooks/useModal.ts';
 import { loginAdmin } from '../services/api.ts';
-import { CloseIcon, LockIcon } from './Icons.tsx';
+import { CloseIcon, EyeIcon, EyeOffIcon, LockIcon } from './Icons.tsx';
 
 interface AdminLoginModalProps {
   onSuccess: () => void;
@@ -11,6 +11,7 @@ interface AdminLoginModalProps {
 
 export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const panelRef = useModal<HTMLFormElement>(true);
@@ -51,7 +52,7 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
         <div className="modal-header">
           <div className="modal-title-row">
             <LockIcon />
-            <h2 className="modal-title">어드민 인증</h2>
+            <h2 className="modal-title">어드민 로그인</h2>
           </div>
           <button
             type="button"
@@ -67,19 +68,32 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
           글 작성·수정·삭제와 이미지 업로드는 어드민 인증 후 이용할 수 있습니다.
         </p>
 
-        <label className="sr-only" htmlFor="admin-password">
-          어드민 비밀번호
-        </label>
-        <input
-          id="admin-password"
-          type="password"
-          className="glass-field"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="어드민 비밀번호 입력"
-          autoComplete="current-password"
-          autoFocus
-        />
+        <div>
+          <label className="composer-field-label" htmlFor="admin-password">
+            비밀번호
+          </label>
+          <div className="password-field-wrap">
+            <input
+              id="admin-password"
+              type={showPassword ? 'text' : 'password'}
+              className="glass-field"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="어드민 비밀번호 입력"
+              autoComplete="current-password"
+              autoFocus
+            />
+            <button
+              type="button"
+              className="glass-btn icon-square-btn password-toggle-btn"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+            </button>
+          </div>
+        </div>
 
         {error && <div className="composer-field-error">{error}</div>}
 
@@ -91,6 +105,10 @@ export function AdminLoginModal({ onSuccess, onClose }: AdminLoginModalProps) {
             {submitting ? '확인 중...' : '로그인'}
           </button>
         </div>
+
+        <button type="button" className="sidebar-reset-link" onClick={onClose}>
+          공개 아카이브 보기
+        </button>
       </form>
     </div>
   );

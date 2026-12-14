@@ -1,123 +1,134 @@
 /**
- * Clear Glass UI 디자인 토큰 — real-derm-finder 계승 + 한층 맑은 투명 유리 질감
+ * FeedLog Editorial Paper 디자인 토큰 (Stitch "FeedLog RSS Reader" 임포트)
  *
- * 구성
- *  - 색상 / 유리 표면 / 그림자 (기존)
- *  - 표면 3계층: frame(장식) · content(읽기) · overlay(모달)
- *  - 간격 / 라운드 / 타입 / 모션 스케일
+ * 출처: design/stitch/feedlog-rss-reader/DESIGN.md · design-system-manifest.json
+ *  - 따뜻한 아카이브 종이(#FFF8F6 / #1D100C) + burnt terracotta(#C2410C) + ink navy
+ *  - 1px hairline(outline-variant) 경계, 드롭섀도 없는 플랫 서피스 스테핑
+ *  - Crimson Pro(serif 헤드라인) · Commissioner(본문 UI) · Spline Sans Mono(메타)
+ * 기존 컴포넌트가 참조하는 변수명은 유지하고 값만 Stitch 팔레트로 매핑한다.
  */
 
 :root {
-  /* 브랜드 액센트 — 채도를 낮춘 클레이/테라코타 톤 */
-  --brand-primary: #a3542f;
-  --brand-primary-strong: #8a4325;
-  --brand-secondary: #bd7f58;
-  --brand-gradient: linear-gradient(135deg, #a8603c 0%, #864327 100%);
-  --brand-glow: rgba(163, 84, 47, 0.18);
+  /* 브랜드 액센트 — burnt terracotta */
+  --brand-primary: #9b2f00;
+  --brand-primary-strong: #9b2f00;
+  --brand-secondary: #c2410c;
+  --brand-gradient: linear-gradient(135deg, #c2410c 0%, #9b2f00 100%);
+  --brand-glow: rgba(194, 65, 12, 0.18);
 
-  /* 텍스트 계층 (유리 표면 위 AA 대비 확보) */
-  --color-text-strong: #1c1917;
-  --color-text-default: #292524;
-  --color-text-subtle: #44403c;
-  --color-text-hint: #57534e;
-  --color-text-disabled: #a8a29e;
+  /* 텍스트 계층 — on-surface / on-surface-variant / outline */
+  --color-text-strong: #261814;
+  --color-text-default: #261814;
+  --color-text-subtle: #59413a;
+  --color-text-hint: #8d7168;
+  --color-text-disabled: #a88a81;
   --color-text-inverse: #ffffff;
 
-  /* 캔버스 & 앰비언트 배경 오브 — 낮은 채도와 투명도 */
-  --color-bg-base: #f7f2ea;
-  --orb-1: rgba(198, 143, 106, 0.16);
-  --orb-2: rgba(189, 156, 124, 0.12);
-  --orb-3: rgba(112, 140, 156, 0.1);
-  --orb-4: rgba(205, 178, 152, 0.12);
+  /* 캔버스 & 앰비언트 배경 오브 — 종이 위에 거의 숨는 낮은 명도 틴트만 남긴다 */
+  --color-bg-base: #fff8f6;
+  --orb-1: rgba(255, 233, 227, 0.55);
+  --orb-2: rgba(181, 208, 253, 0.16);
+  --orb-3: rgba(194, 65, 12, 0.05);
+  --orb-4: rgba(69, 95, 135, 0.05);
 
-  /* Clear Glass 표면 — 3계층 */
-  --surface-frame: rgba(255, 255, 255, 0.34); /* 레일·장식 프레임 */
-  --surface-content: rgba(255, 255, 255, 0.80); /* 텍스트가 많은 카드 */
-  --surface-overlay: rgba(255, 255, 255, 0.92); /* 모달·라이트박스 */
+  /* 플랫 서피스 3계층: lowest(#FFFFFF) · low(#FFF1ED) · overlay */
+  --surface-frame: #fff1ed;
+  --surface-content: #ffffff;
+  --surface-overlay: #ffffff;
+  --surface-header: #ffffff;
 
   --glass-bg: var(--surface-content);
   --glass-bg-rail: var(--surface-frame);
   --glass-bg-strong: var(--surface-overlay);
-  --glass-bg-subtle: rgba(255, 255, 255, 0.46);
-  --glass-bg-hover: rgba(255, 255, 255, 0.78);
-  --glass-bg-fallback: rgba(255, 255, 255, 0.96);
-  --glass-sheen: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.08) 48%,
-    rgba(255, 255, 255, 0.2) 100%
-  );
+  --glass-bg-subtle: #fff1ed;
+  --glass-bg-hover: #ffe9e3;
+  --glass-bg-fallback: #ffffff;
+  --glass-sheen: none;
 
-  /* 글라스 테두리 & 스페큘러 이중 림 */
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-border-subtle: rgba(15, 23, 42, 0.1);
-  --glass-border-strong: rgba(163, 84, 47, 0.4);
-  --glass-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(255, 255, 255, 0.34);
+  /* 1px hairline 경계 (outline-variant) */
+  --glass-border: #e1bfb5;
+  --glass-border-subtle: #e1bfb5;
+  --glass-border-strong: rgba(155, 47, 0, 0.45);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.4);
 
-  /* 블러 & 그림자 */
-  --glass-blur: blur(20px) saturate(122%);
-  --glass-blur-heavy: blur(26px) saturate(128%);
-  --glass-shadow: 0 10px 32px rgba(28, 25, 23, 0.08), 0 1px 2px rgba(28, 25, 23, 0.05);
-  --glass-shadow-hover: 0 16px 40px rgba(163, 84, 47, 0.1), 0 4px 14px rgba(28, 25, 23, 0.07);
-  --glass-shadow-modal: 0 24px 64px rgba(15, 23, 42, 0.24);
+  /* 블러/섀도 제거 — 계층은 톤 스테핑으로만 구분한다 (모달만 분리용 그림자 유지) */
+  --glass-blur: none;
+  --glass-blur-heavy: none;
+  --glass-shadow: none;
+  --glass-shadow-hover: none;
+  --glass-shadow-modal: 0 24px 64px rgba(38, 24, 20, 0.18);
 
   /* 인풋 & 타입/태그 배지 */
-  --glass-input-bg: rgba(255, 255, 255, 0.62);
-  --glass-input-border: rgba(255, 255, 255, 0.72);
-  --glass-badge-bg: rgba(163, 84, 47, 0.1);
-  --glass-badge-border: rgba(163, 84, 47, 0.28);
-  --glass-badge-text: #8a4a2c;
+  --glass-input-bg: #ffffff;
+  --glass-input-border: #e1bfb5;
+  --glass-badge-bg: #ffe9e3;
+  --glass-badge-border: rgba(155, 47, 0, 0.28);
+  --glass-badge-text: #9b2f00;
 
-  --note-badge-bg: rgba(90, 122, 144, 0.1);
-  --note-badge-border: rgba(90, 122, 144, 0.26);
-  --note-badge-text: #4a6a80;
+  /* Note = primary terracotta, News = secondary ink navy (Stitch 카드 칩 규약) */
+  --note-badge-bg: #ffe9e3;
+  --note-badge-border: rgba(155, 47, 0, 0.25);
+  --note-badge-text: #9b2f00;
 
-  --hot-badge-bg: rgba(158, 86, 91, 0.1);
-  --hot-badge-border: rgba(158, 86, 91, 0.26);
-  --hot-badge-text: #8c4b50;
+  --news-badge-bg: rgba(181, 208, 253, 0.45);
+  --news-badge-border: rgba(69, 95, 135, 0.3);
+  --news-badge-text: #3e5980;
 
-  --new-badge-bg: rgba(88, 124, 105, 0.1);
-  --new-badge-border: rgba(88, 124, 105, 0.26);
-  --new-badge-text: #4c6f5e;
+  --hot-badge-bg: rgba(186, 26, 26, 0.08);
+  --hot-badge-border: rgba(186, 26, 26, 0.25);
+  --hot-badge-text: #ba1a1a;
+
+  --new-badge-bg: rgba(62, 124, 89, 0.1);
+  --new-badge-border: rgba(62, 124, 89, 0.26);
+  --new-badge-text: #2f6b4f;
 
   /* 버튼 */
-  --glass-btn-bg: rgba(255, 255, 255, 0.56);
-  --glass-btn-border: rgba(255, 255, 255, 0.74);
-  --glass-btn-text: #292524;
+  --glass-btn-bg: #ffffff;
+  --glass-btn-border: #e1bfb5;
+  --glass-btn-text: #261814;
+
+  /* 필터 알약 활성 상태 (Stitch tabs-with-icon) */
+  --pill-active-bg: #9b2f00;
+  --pill-active-text: #ffffff;
 
   /* 검색 하이라이트 */
-  --mark-bg: rgba(180, 125, 79, 0.26);
-  --mark-text: #6f4126;
+  --mark-bg: rgba(194, 65, 12, 0.18);
+  --mark-text: #7a2400;
 
   /* 상태색 */
-  --color-danger: #b04a5a;
-  --color-danger-bg: rgba(176, 74, 90, 0.12);
-  --color-success: #4f7d66;
-  --color-warning: #a9763a;
+  --color-danger: #ba1a1a;
+  --color-danger-bg: rgba(186, 26, 26, 0.08);
+  --color-success: #2f6b4f;
+  --color-warning: #9a6b1f;
 
   /* 딤 & 토스트 */
-  --dim: rgba(15, 23, 42, 0.42);
-  --toast-bg: rgba(15, 23, 42, 0.88);
-  --toast-text: #ffffff;
+  --dim: rgba(29, 16, 12, 0.45);
+  --toast-bg: #261814;
+  --toast-text: #fff8f6;
 
   /* 포커스 링 */
-  --focus-ring: 0 0 0 3px rgba(163, 84, 47, 0.42);
+  --focus-ring: 0 0 0 3px rgba(155, 47, 0, 0.28);
 
   /* 스켈레톤 */
-  --skeleton-base: rgba(255, 255, 255, 0.42);
-  --skeleton-shine: rgba(255, 255, 255, 0.78);
+  --skeleton-base: #f7ddd6;
+  --skeleton-shine: #fff1ed;
 
-  /* 라운드 */
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 26px;
+  /* 폰트 — Commissioner/Crimson Pro/Spline Sans Mono + 한글 폴백(Pretendard/Noto Serif KR) */
+  --font-sans:
+    "Commissioner", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-serif: "Crimson Pro", "Noto Serif KR", "Pretendard Variable", serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 라운드 — crisp architectural: sm 6 / md·DEFAULT 8 / lg 12 / xl 16 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-pill: 9999px;
-  --radius-card: var(--radius-lg);
+  --radius-card: var(--radius-md);
   --radius-panel: var(--radius-xl);
-  /* 버튼·인풋 등 컨트롤은 알약형 대신 카드 곡률보다 한 단계 낮은 절제된 곡률로 통일 */
-  --radius-control: 10px;
+  --radius-control: 8px;
 
   /* 간격 (4px base) */
   --space-1: 4px;
@@ -136,104 +147,107 @@
   --text-md: 17px;
   --text-lg: 20px;
   --text-xl: 26px;
-  --text-display: 32px;
+  --text-display: 36px;
   --leading-tight: 1.3;
   --leading-normal: 1.55;
   --leading-relaxed: 1.7;
 
-  /* 모션 */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* 모션 — state-change 120ms ease-out, surface-enter 200ms cubic-bezier(0.2,0,0,1) */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms;
   --dur-base: 200ms;
   --dur-slow: 320ms;
 }
 
 :root[data-theme="dark"] {
-  /* 다크 브랜드는 의도적으로 라벤더 계열로 전환한다 (저조도 가시성 우선).
-     --brand-primary-strong는 흰 텍스트 배경으로도 쓸 수 있게 4.5:1 이상으로 어둡게 유지. */
-  --brand-primary: #a8a1cb;
-  --brand-primary-strong: #655e8a;
-  --brand-secondary: #b4aed4;
-  --brand-gradient: linear-gradient(135deg, #6f6999 0%, #544e78 100%);
-  --brand-glow: rgba(120, 112, 165, 0.2);
+  /* 다크 브랜드 — Stitch dark primary(#FFB59D). 버튼 배경은 흰 텍스트가 얹히는 terracotta-container 유지 */
+  --brand-primary: #ffb59d;
+  --brand-primary-strong: #9b2f00;
+  --brand-secondary: #c2410c;
+  --brand-gradient: linear-gradient(135deg, #c2410c 0%, #9b2f00 100%);
+  --brand-glow: rgba(255, 181, 157, 0.22);
 
-  --color-text-strong: #f5f3f0;
-  --color-text-default: #e4e1dc;
-  --color-text-subtle: #c9c4bd;
-  --color-text-hint: #9c968f;
-  --color-text-disabled: #6b6660;
-  --color-text-inverse: #151310;
+  --color-text-strong: #f7ddd6;
+  --color-text-default: #f7ddd6;
+  --color-text-subtle: #e1bfb5;
+  --color-text-hint: #a88a81;
+  --color-text-disabled: #59413a;
+  --color-text-inverse: #1d100c;
 
-  --color-bg-base: #0c0b0f;
-  --orb-1: rgba(120, 111, 158, 0.2);
-  --orb-2: rgba(92, 122, 136, 0.12);
-  --orb-3: rgba(136, 108, 136, 0.11);
-  --orb-4: rgba(128, 121, 150, 0.12);
+  --color-bg-base: #1d100c;
+  --orb-1: rgba(194, 65, 12, 0.12);
+  --orb-2: rgba(69, 95, 135, 0.14);
+  --orb-3: rgba(255, 181, 157, 0.06);
+  --orb-4: rgba(173, 200, 245, 0.05);
 
-  /* 표면 3계층 — 다크 */
-  --surface-frame: rgba(24, 23, 30, 0.34);
-  --surface-content: rgba(24, 23, 30, 0.82);
-  --surface-overlay: rgba(20, 19, 25, 0.94);
+  /* 표면 3계층 — dark: lowest(#170B08) · low(#261814) · container(#2A1C18) */
+  --surface-frame: #1d100c;
+  --surface-content: #261814;
+  --surface-overlay: #2a1c18;
+  --surface-header: #170b08;
 
   --glass-bg: var(--surface-content);
   --glass-bg-rail: var(--surface-frame);
   --glass-bg-strong: var(--surface-overlay);
-  --glass-bg-subtle: rgba(44, 42, 52, 0.4);
-  --glass-bg-hover: rgba(54, 51, 62, 0.64);
-  --glass-bg-fallback: rgba(20, 19, 25, 0.97);
-  --glass-sheen: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(255, 255, 255, 0.01) 48%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
+  --glass-bg-subtle: #261814;
+  --glass-bg-hover: #2a1c18;
+  --glass-bg-fallback: #2a1c18;
+  --glass-sheen: none;
 
-  --glass-border: rgba(255, 255, 255, 0.20);
-  --glass-border-subtle: rgba(255, 255, 255, 0.24);
-  --glass-border-strong: rgba(168, 161, 203, 0.34);
-  --glass-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --glass-border: #59413a;
+  --glass-border-subtle: #59413a;
+  --glass-border-strong: rgba(255, 181, 157, 0.4);
+  --glass-highlight: inset 0 1px 0 rgba(255, 237, 232, 0.06);
 
-  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.28);
-  --glass-shadow-hover: 0 18px 44px rgba(120, 112, 165, 0.18), 0 4px 12px rgba(0, 0, 0, 0.48);
-  --glass-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.74);
+  --glass-blur: none;
+  --glass-blur-heavy: none;
+  --glass-shadow: none;
+  --glass-shadow-hover: none;
+  --glass-shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55);
 
-  --glass-input-bg: rgba(22, 21, 28, 0.55);
-  --glass-input-border: rgba(255, 255, 255, 0.14);
-  --glass-badge-bg: rgba(140, 132, 180, 0.16);
-  --glass-badge-border: rgba(168, 161, 203, 0.32);
-  --glass-badge-text: #b7b1d3;
+  --glass-input-bg: #261814;
+  --glass-input-border: #59413a;
+  --glass-badge-bg: rgba(255, 181, 157, 0.12);
+  --glass-badge-border: rgba(255, 181, 157, 0.3);
+  --glass-badge-text: #ffb59d;
 
-  --note-badge-bg: rgba(130, 158, 178, 0.13);
-  --note-badge-border: rgba(150, 178, 198, 0.28);
-  --note-badge-text: #a3bccb;
+  --note-badge-bg: rgba(255, 181, 157, 0.12);
+  --note-badge-border: rgba(255, 181, 157, 0.3);
+  --note-badge-text: #ffb59d;
 
-  --hot-badge-bg: rgba(178, 120, 124, 0.13);
-  --hot-badge-border: rgba(198, 145, 148, 0.28);
-  --hot-badge-text: #cfa3a6;
+  --news-badge-bg: rgba(173, 200, 245, 0.14);
+  --news-badge-border: rgba(173, 200, 245, 0.3);
+  --news-badge-text: #adc8f5;
 
-  --new-badge-bg: rgba(116, 154, 134, 0.13);
-  --new-badge-border: rgba(140, 178, 158, 0.28);
-  --new-badge-text: #a2c4b1;
+  --hot-badge-bg: rgba(255, 180, 171, 0.12);
+  --hot-badge-border: rgba(255, 180, 171, 0.3);
+  --hot-badge-text: #ffb4ab;
 
-  --glass-btn-bg: rgba(40, 38, 48, 0.55);
-  --glass-btn-border: rgba(255, 255, 255, 0.14);
-  --glass-btn-text: #e4e1dc;
+  --new-badge-bg: rgba(155, 196, 175, 0.12);
+  --new-badge-border: rgba(155, 196, 175, 0.3);
+  --new-badge-text: #9bc4af;
 
-  --mark-bg: rgba(140, 132, 180, 0.26);
-  --mark-text: #e6e2f2;
+  --glass-btn-bg: #261814;
+  --glass-btn-border: #59413a;
+  --glass-btn-text: #f7ddd6;
 
-  --color-danger: #cf8f98;
-  --color-danger-bg: rgba(207, 143, 152, 0.14);
-  --color-success: #8dbba4;
-  --color-warning: #c9a36b;
+  --pill-active-bg: #ffb59d;
+  --pill-active-text: #5d1800;
 
-  --dim: rgba(6, 5, 9, 0.68);
-  --toast-bg: rgba(34, 32, 40, 0.94);
-  --toast-text: #f5f3f0;
+  --mark-bg: rgba(255, 181, 157, 0.22);
+  --mark-text: #ffece7;
 
-  --focus-ring: 0 0 0 3px rgba(168, 161, 203, 0.45);
+  --color-danger: #ffb4ab;
+  --color-danger-bg: rgba(255, 180, 171, 0.12);
+  --color-success: #9bc4af;
+  --color-warning: #e3b26b;
 
-  --skeleton-base: rgba(44, 42, 52, 0.5);
-  --skeleton-shine: rgba(148, 143, 138, 0.18);
+  --dim: rgba(10, 5, 3, 0.6);
+  --toast-bg: #f7ddd6;
+  --toast-text: #1d100c;
+
+  --focus-ring: 0 0 0 3px rgba(255, 181, 157, 0.35);
+
+  --skeleton-base: #352722;
+  --skeleton-shine: #463631;
 }

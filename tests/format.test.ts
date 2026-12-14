@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatCompactCount, formatFullDateTime, formatRelativeTime } from '../src/utils/format.ts';
+import {
+  estimateReadingMinutes,
+  formatCompactCount,
+  formatDotDate,
+  formatFullDateTime,
+  formatRelativeTime,
+} from '../src/utils/format.ts';
 
 const NOW = Date.parse('2026-11-25T12:00:00.000Z');
 
@@ -28,6 +34,20 @@ describe('formatCompactCount', () => {
     expect(formatCompactCount(1500)).toBe('1.5K');
     expect(formatCompactCount(10000)).toBe('1만');
     expect(formatCompactCount(12345)).toBe('1.2만');
+  });
+});
+
+describe('formatDotDate / estimateReadingMinutes', () => {
+  it('renders dot-separated dates and empty string for invalid input', () => {
+    expect(formatDotDate('2026-12-14T09:00:00.000Z')).toMatch(/^2026\.12\.(13|14)$/);
+    expect(formatDotDate('not-a-date')).toBe('');
+  });
+
+  it('estimates at least one minute and scales with body length', () => {
+    expect(estimateReadingMinutes('짧은 메모')).toBe(1);
+    expect(estimateReadingMinutes('가'.repeat(400))).toBe(1);
+    expect(estimateReadingMinutes('가'.repeat(401))).toBe(2);
+    expect(estimateReadingMinutes('가 '.repeat(500))).toBe(2);
   });
 });
 
