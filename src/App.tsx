@@ -13,8 +13,7 @@ import { FeedSkeletonList } from './components/FeedCardSkeleton.tsx';
 import { AlertIcon, EditIcon, InboxIcon } from './components/Icons.tsx';
 import { FeedToolbar } from './components/FeedToolbar.tsx';
 import { GlobalHeader } from './components/GlobalHeader.tsx';
-import { LeftFloatingRail, type FeedTab } from './components/LeftFloatingRail.tsx';
-import { RightTagSidebar } from './components/RightTagSidebar.tsx';
+import type { FeedTab } from './components/LeftFloatingRail.tsx';
 import { SearchHeader } from './components/SearchHeader.tsx';
 import { Toast } from './components/Toast.tsx';
 import { useBookmarks } from './hooks/useBookmarks.ts';
@@ -473,7 +472,7 @@ export function App() {
       </a>
       <AmbientBackground />
 
-      <div className={`app-shell ${tags.length > 0 ? 'has-right' : 'no-right'}`}>
+      <div className="app-shell">
         <GlobalHeader
           isDark={isDark}
           onToggleTheme={toggleTheme}
@@ -483,46 +482,48 @@ export function App() {
         />
 
         <div className="feed-layout">
-        <LeftFloatingRail
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          stats={stats}
-          bookmarkCount={bookmarkCount}
-          isAdmin={isAdmin}
-          onAdminAction={() => void handleAdminAction()}
-        />
-
         <main className="center-feed-col" id="main-feed" tabIndex={-1}>
-          {/* Stitch 인트로 히어로 */}
-          <section className="feed-hero" aria-label="아카이브 소개">
-            <span className="feed-hero-eyebrow">NOTE + NEWS ARCHIVE</span>
-            <h1 className="feed-hero-title">읽고 기록한 것들의 조용한 서랍</h1>
+          {/* Stitch 메인 규격: 히어로(eyebrow+제목) 우측 필터 탭, 아래 검색+정렬 행 */}
+          <section className="feed-hero" aria-label="아카이브 탐색 및 필터">
+            <div className="feed-hero-row">
+              <div className="feed-hero-text">
+                <span className="feed-hero-eyebrow">NOTE + NEWS ARCHIVE</span>
+                <h1 className="feed-hero-title">읽고 기록한 것들의 조용한 서랍</h1>
+              </div>
+              <FeedToolbar
+                activeTab={activeTab}
+                onSelectTab={setActiveTab}
+                bookmarkCount={bookmarkCount}
+                stats={stats}
+              />
+            </div>
+            <div className="feed-search-row">
+              <SearchHeader
+                query={queryInput}
+                onChangeQuery={setQueryInput}
+                selectedTagName={selectedTagName}
+                onClearTag={() => setSelectedTag(null)}
+              />
+              <div className="feed-sort-controls" role="group" aria-label="정렬">
+                <button
+                  type="button"
+                  className={`feed-sort-btn${sort === 'latest' ? ' is-active' : ''}`}
+                  aria-pressed={sort === 'latest'}
+                  onClick={() => setSort('latest')}
+                >
+                  최신순
+                </button>
+                <button
+                  type="button"
+                  className={`feed-sort-btn${sort === 'views' ? ' is-active' : ''}`}
+                  aria-pressed={sort === 'views'}
+                  onClick={() => setSort('views')}
+                >
+                  조회순
+                </button>
+              </div>
+            </div>
           </section>
-
-          {/* 데스크톱에서는 정렬이 검색바 안에 통합되고 툴바는 숨겨지며,
-              그 이하에서는 display:contents로 기존 세로 흐름을 유지한다. */}
-          <div className="search-sort-row">
-            <SearchHeader
-              query={queryInput}
-              onChangeQuery={setQueryInput}
-              selectedTagName={selectedTagName}
-              onClearTag={() => setSelectedTag(null)}
-              sort={sort}
-              onSelectSort={setSort}
-            />
-
-            <FeedToolbar
-              activeTab={activeTab}
-              onSelectTab={setActiveTab}
-              sort={sort}
-              onSelectSort={setSort}
-              tags={tags}
-              selectedTag={selectedTag}
-              onSelectTag={setSelectedTag}
-              bookmarkCount={bookmarkCount}
-              stats={stats}
-            />
-          </div>
 
           {isAdmin && (
             <Suspense fallback={null}>
@@ -621,12 +622,6 @@ export function App() {
             </div>
           )}
         </main>
-
-        <RightTagSidebar
-          tags={tags}
-          selectedTag={selectedTag}
-          onSelectTag={setSelectedTag}
-        />
       </div>
 
       <footer className="app-footer">

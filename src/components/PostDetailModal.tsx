@@ -16,8 +16,6 @@ import {
   CloseIcon,
   ExternalLinkIcon,
   EyeIcon,
-  FileTextIcon,
-  NewspaperIcon,
   ShareIcon,
 } from './Icons.tsx';
 
@@ -74,8 +72,7 @@ export function PostDetailModal({
         <div className="modal-header">
           <div className="feed-card-meta">
             <span className={`type-pill ${post.type === 'note' ? 'type-pill--note' : 'type-pill--news'}`}>
-              {post.type === 'note' ? <FileTextIcon width={13} height={13} /> : <NewspaperIcon width={13} height={13} />}
-              <span>{post.type === 'note' ? 'Note' : 'News'}</span>
+              {post.type === 'note' ? 'Note' : 'News'}
             </span>
             <time className="feed-time" dateTime={post.createdAt} title={formatFullDateTime(post.createdAt)}>
               {formatDotDate(post.createdAt)}

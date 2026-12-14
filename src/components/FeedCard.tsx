@@ -1,11 +1,11 @@
-import { Suspense, lazy, memo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, memo, type ReactNode } from 'react';
 import { buildMediaUrl } from '../../shared/media.ts';
 import type { PostItem, PostMedia } from '../../shared/types.ts';
 import {
   estimateReadingMinutes,
   formatCompactCount,
+  formatDotDate,
   formatFullDateTime,
-  formatRelativeTime,
 } from '../utils/format.ts';
 
 // react-markdown/remark-gfm은 무거운 파서라 초기 번들에서 분리한다.
@@ -19,8 +19,6 @@ import {
   EditIcon,
   ExternalLinkIcon,
   EyeIcon,
-  FileTextIcon,
-  NewspaperIcon,
   PinIcon,
   ShareIcon,
   TrashIcon,
@@ -67,8 +65,6 @@ function HighlightedText({ text, query }: { text: string; query?: string }) {
   return <>{parts}</>;
 }
 
-const MAX_VISIBLE_TAGS = 5;
-
 function FeedCardBase({
   post,
   featured = false,
@@ -87,21 +83,20 @@ function FeedCardBase({
   onTogglePin,
   onDelete,
 }: FeedCardProps) {
-  const [showAllTags, setShowAllTags] = useState(false);
-
   const isLongNote =
     post.type === 'note' && (post.body.length > 320 || post.body.split('\n').length > 6);
 
-  const visibleTags = showAllTags ? post.tags : post.tags.slice(0, MAX_VISIBLE_TAGS);
-  const hiddenTagCount = post.tags.length - visibleTags.length;
+  const featuredMeta =
+    post.type === 'news' && (post.linkDomain || post.linkUrl)
+      ? post.linkDomain || post.linkUrl
+      : `yunyun.page · ${estimateReadingMinutes(post.body)}분 읽기`;
 
   return (
     <article className={`glass-card feed-card feed-card--${post.type}${featured ? ' feed-card--featured' : ''}`}>
       <div className="feed-card-header">
         <div className="feed-card-meta">
           <span className={`type-pill ${post.type === 'note' ? 'type-pill--note' : 'type-pill--news'}`}>
-            {post.type === 'note' ? <FileTextIcon width={13} height={13} /> : <NewspaperIcon width={13} height={13} />}
-            <span>{post.type === 'note' ? 'Note' : 'News'}</span>
+            {post.type === 'note' ? 'Note' : 'News'}
           </span>
 
           {post.isPinned && (
@@ -116,8 +111,22 @@ function FeedCardBase({
             dateTime={post.createdAt}
             title={formatFullDateTime(post.createdAt)}
           >
-            {formatRelativeTime(post.createdAt)}
+            {formatDotDate(post.createdAt)}
           </time>
+
+          {/* Stitch featured 카드 헤더 인라인 태그 (데스크톱) */}
+          {featured &&
+            post.tags.map((tag) => (
+              <button
+                key={tag.id}
+                type="button"
+                className="feed-inline-tag"
+                onClick={() => onSelectTag(tag.slug)}
+                aria-label={`태그: ${tag.name}`}
+              >
+                #{tag.name}
+              </button>
+            ))}
         </div>
 
         <span className="feed-meta-views" title={`조회수 ${post.viewCount}`}>
@@ -150,7 +159,7 @@ function FeedCardBase({
         </Suspense>
       )}
 
-      {(isLongNote || post.type === 'note') && (
+      {isLongNote && (
         <button
           type="button"
           className="read-more-btn"
@@ -244,43 +253,54 @@ function FeedCardBase({
         </div>
       )}
 
-      {post.tags.length > 0 && (
-        <div className="card-tags-row">
-          {visibleTags.map((tag) => (
-            <button
-              key={tag.id}
-              type="button"
-              className={`card-tag-pill ${selectedTag === tag.slug ? 'is-active' : ''}`}
-              onClick={() => onSelectTag(tag.slug)}
-            >
-              #{tag.name}
-            </button>
-          ))}
-          {hiddenTagCount > 0 && (
-            <button
-              type="button"
-              className="card-tag-more"
-              onClick={() => setShowAllTags(true)}
-              aria-label={`태그 ${hiddenTagCount}개 더 보기`}
-            >
-              +{hiddenTagCount}
-            </button>
-          )}
-        </div>
-      )}
-
       <div className="feed-card-footer">
         <div className="feed-footer-left">
-          {/* Stitch featured 카드 푸터 좌측 메타 — News 도메인 / Note 읽기 시간 */}
-          {featured && (
-            <span
-              className={`feed-card-footer-meta${post.type === 'news' ? ' feed-card-footer-meta--news' : ''}`}
-            >
-              {post.type === 'news' && (post.linkDomain || post.linkUrl)
-                ? post.linkDomain || post.linkUrl
-                : `yunyun.page · ${estimateReadingMinutes(post.body)}분 읽기`}
+          {/* Stitch 카드 푸터 좌측: featured=도메인·읽기시간(모바일은 태그), News=도메인, Note=태그 */}
+          {featured ? (
+            <>
+              <span
+                className={`feed-card-footer-meta feed-meta-desktop${post.type === 'news' ? ' feed-card-footer-meta--news' : ''}`}
+              >
+                {featuredMeta}
+              </span>
+              <span className="feed-footer-tags feed-meta-mobile">
+                {post.tags.length > 0
+                  ? post.tags.map((tag) => (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        className={`feed-footer-tag${selectedTag === tag.slug ? ' is-active' : ''}`}
+                        onClick={() => onSelectTag(tag.slug)}
+                      >
+                        #{tag.name}
+                      </button>
+                    ))
+                  : featuredMeta}
+              </span>
+            </>
+          ) : post.type === 'news' ? (
+            (post.linkDomain || post.linkUrl) && (
+              <span className="feed-card-footer-meta feed-card-footer-meta--news">
+                {post.linkDomain || post.linkUrl}
+              </span>
+            )
+          ) : (
+            <span className="feed-footer-tags">
+              {post.tags.map((tag) => (
+                <button
+                  key={tag.id}
+                  type="button"
+                  className={`feed-footer-tag${selectedTag === tag.slug ? ' is-active' : ''}`}
+                  onClick={() => onSelectTag(tag.slug)}
+                >
+                  #{tag.name}
+                </button>
+              ))}
             </span>
           )}
+        </div>
+
+        <div className="feed-footer-right">
           <button
             type="button"
             className="card-action-btn"
@@ -299,10 +319,8 @@ function FeedCardBase({
             <BookmarkIcon filled={isBookmarked} />
             <span>{isBookmarked ? '저장됨' : '저장'}</span>
           </button>
-        </div>
-
-        {isAdmin && (
-          <div className="feed-footer-right">
+          {isAdmin && (
+            <>
             <button
               type="button"
               className="card-action-btn"
@@ -331,8 +349,9 @@ function FeedCardBase({
             >
               <TrashIcon />
             </button>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </article>
   );
