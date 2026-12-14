@@ -1,7 +1,11 @@
 /* ==========================================================================
    앱 전체 쉘 & 3컬럼 플로팅 레이아웃
    ========================================================================== */
+/* 헤더·본문이 공유하는 쉘 너비/좌우 패딩. 레이아웃 상태(태그 패널 유무)와
+   구간별로 그리드 총폭+패딩과 정확히 일치시켜 좌우 끝선이 어긋나지 않게 한다. */
 .app-shell {
+  --shell-max: 752px;
+  --shell-pad-x: var(--space-4);
   position: relative;
   z-index: 1;
   min-height: 100dvh;
@@ -13,9 +17,9 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--shell-max);
   margin: 0 auto;
-  padding: var(--space-4) var(--space-4) var(--space-8);
+  padding: var(--space-4) var(--shell-pad-x) var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -51,10 +55,10 @@
 
 .global-header-inner {
   width: 100%;
-  max-width: 1360px;
+  max-width: var(--shell-max);
   margin: 0 auto;
   min-height: 57px;
-  padding: 8px var(--space-4);
+  padding: 8px var(--shell-pad-x);
   padding-top: max(8px, env(safe-area-inset-top, 8px));
   display: flex;
   align-items: center;
@@ -255,6 +259,29 @@
   .feed-toolbar-sort .feed-toolbar-btn.is-active {
     background-color: var(--glass-bg-subtle);
     border-color: transparent;
+  }
+}
+
+/* 검색+정렬 한 줄 배치: 기본은 display:contents로 기존 세로 흐름(sticky 포함) 유지,
+   데스크톱에서만 flex row로 검색바(flex-1)와 정렬을 나란히 둔다. */
+.search-sort-row {
+  display: contents;
+}
+
+@media (min-width: 1080px) {
+  .search-sort-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .search-sort-row .search-header {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .search-sort-row .feed-toolbar {
+    flex-shrink: 0;
   }
 }
 
@@ -2062,19 +2089,28 @@
 /* 중간(태블릿 가로): 센터(720) + 태그 허브 2컬럼, 왼쪽 레일 숨김.
    태그가 없으면 우측 컬럼을 만들지 않고 센터 중심으로 접는다. */
 @media (min-width: 900px) {
+  /* 쉘 너비 = 그리드 총폭 + 좌우 패딩 (센터720 + 갭20 + 태그270 + 패딩32) */
+  .app-shell.has-right {
+    --shell-max: 1042px;
+  }
+
+  .app-shell.no-right {
+    --shell-max: 752px;
+  }
+
   .feed-layout {
     display: grid;
     align-items: start;
     justify-content: center;
     gap: var(--space-5);
-    padding: var(--space-5) var(--space-4) var(--space-8);
+    padding: var(--space-5) var(--shell-pad-x) var(--space-8);
   }
 
-  .feed-layout.has-right {
+  .app-shell.has-right .feed-layout {
     grid-template-columns: minmax(0, 720px) 270px;
   }
 
-  .feed-layout.no-right {
+  .app-shell.no-right .feed-layout {
     grid-template-columns: minmax(0, 720px);
   }
 
@@ -2094,14 +2130,27 @@
 
 /* 데스크톱: 레일 + 센터 + (태그 허브) */
 @media (min-width: 1080px) {
-  .feed-layout.has-right {
-    grid-template-columns: minmax(200px, 230px) minmax(0, 720px) minmax(240px, 280px);
-    padding: 24px var(--space-5) 64px;
+  /* 쉘 너비 = (레일 + 갭 + 센터720 + 갭 + 태그) + 좌우 패딩 40 */
+  .app-shell {
+    --shell-pad-x: var(--space-5);
   }
 
-  .feed-layout.no-right {
+  .app-shell.has-right {
+    --shell-max: 1310px;
+  }
+
+  .app-shell.no-right {
+    --shell-max: 1020px;
+  }
+
+  .app-shell.has-right .feed-layout {
+    grid-template-columns: minmax(200px, 230px) minmax(0, 720px) minmax(240px, 280px);
+    padding: 24px var(--shell-pad-x) 64px;
+  }
+
+  .app-shell.no-right .feed-layout {
     grid-template-columns: minmax(200px, 240px) minmax(0, 720px);
-    padding: 24px var(--space-5) 64px;
+    padding: 24px var(--shell-pad-x) 64px;
   }
 
   .left-rail-col {
@@ -2115,19 +2164,27 @@
 
 /* 큰 화면 */
 @media (min-width: 1320px) {
-  .feed-layout.has-right {
+  .app-shell.has-right {
+    --shell-max: 1320px;
+  }
+
+  .app-shell.has-right .feed-layout {
     grid-template-columns: 240px minmax(0, 720px) 280px;
   }
 
-  .feed-layout.no-right {
+  .app-shell.no-right .feed-layout {
     grid-template-columns: 240px minmax(0, 720px);
   }
 }
 
 /* 모바일 세부 */
 @media (max-width: 639px) {
+  .app-shell {
+    --shell-pad-x: var(--space-3);
+  }
+
   .feed-layout {
-    padding: 10px 10px var(--space-8);
+    padding: 10px var(--shell-pad-x) var(--space-8);
     gap: var(--space-3);
   }
 
@@ -2159,11 +2216,6 @@
   }
 
   /* < 640px: Compact 프리셋 (아이콘 28px · 구분자 16px · 간격 8px) */
-  .global-header-inner {
-    padding-left: var(--space-3);
-    padding-right: var(--space-3);
-  }
-
   .brand-cluster {
     gap: 8px;
   }

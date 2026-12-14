@@ -466,7 +466,7 @@ export function App() {
       <h1 className="sr-only">FeedLog (@yunyun) — Note + News 아카이브</h1>
       <AmbientBackground />
 
-      <div className="app-shell">
+      <div className={`app-shell ${tags.length > 0 ? 'has-right' : 'no-right'}`}>
         <GlobalHeader
           isDark={isDark}
           onToggleTheme={toggleTheme}
@@ -475,7 +475,7 @@ export function App() {
           onResetAll={handleResetAll}
         />
 
-        <div className={`feed-layout ${tags.length > 0 ? 'has-right' : 'no-right'}`}>
+        <div className="feed-layout">
         <LeftFloatingRail
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -486,23 +486,27 @@ export function App() {
         />
 
         <main className="center-feed-col" id="main-feed" tabIndex={-1}>
-          <SearchHeader
-            query={queryInput}
-            onChangeQuery={setQueryInput}
-            selectedTagName={selectedTagName}
-            onClearTag={() => setSelectedTag(null)}
-          />
+          {/* 데스크톱에서는 검색바(flex-1)와 정렬 컨트롤을 한 줄에 배치하고,
+              그 이하에서는 display:contents로 기존 세로 흐름을 유지한다. */}
+          <div className="search-sort-row">
+            <SearchHeader
+              query={queryInput}
+              onChangeQuery={setQueryInput}
+              selectedTagName={selectedTagName}
+              onClearTag={() => setSelectedTag(null)}
+            />
 
-          <FeedToolbar
-            activeTab={activeTab}
-            onSelectTab={setActiveTab}
-            sort={sort}
-            onSelectSort={setSort}
-            tags={tags}
-            selectedTag={selectedTag}
-            onSelectTag={setSelectedTag}
-            bookmarkCount={bookmarkCount}
-          />
+            <FeedToolbar
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              sort={sort}
+              onSelectSort={setSort}
+              tags={tags}
+              selectedTag={selectedTag}
+              onSelectTag={setSelectedTag}
+              bookmarkCount={bookmarkCount}
+            />
+          </div>
 
           {isAdmin && (
             <Suspense fallback={null}>
