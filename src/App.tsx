@@ -486,7 +486,7 @@ export function App() {
         />
 
         <main className="center-feed-col" id="main-feed" tabIndex={-1}>
-          {/* 데스크톱에서는 검색바(flex-1)와 정렬 컨트롤을 한 줄에 배치하고,
+          {/* 데스크톱에서는 정렬이 검색바 안에 통합되고 툴바는 숨겨지며,
               그 이하에서는 display:contents로 기존 세로 흐름을 유지한다. */}
           <div className="search-sort-row">
             <SearchHeader
@@ -494,6 +494,8 @@ export function App() {
               onChangeQuery={setQueryInput}
               selectedTagName={selectedTagName}
               onClearTag={() => setSelectedTag(null)}
+              sort={sort}
+              onSelectSort={setSort}
             />
 
             <FeedToolbar

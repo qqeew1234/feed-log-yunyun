@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { FeedSort } from '../../shared/types.ts';
 import { CloseIcon, SearchIcon } from './Icons.tsx';
 
 interface SearchHeaderProps {
@@ -6,7 +7,15 @@ interface SearchHeaderProps {
   onChangeQuery: (value: string) => void;
   selectedTagName: string | null;
   onClearTag: () => void;
+  /** 데스크톱에서 검색바 우측에 통합하는 정렬 컨트롤 (모바일은 툴바 정렬 사용) */
+  sort?: FeedSort;
+  onSelectSort?: (sort: FeedSort) => void;
 }
+
+const SORT_OPTIONS: { value: FeedSort; label: string }[] = [
+  { value: 'latest', label: '최신순' },
+  { value: 'views', label: '조회순' },
+];
 
 const RECENT_KEY = 'feedlog_recent_searches';
 const MAX_RECENT = 6;
@@ -38,6 +47,8 @@ export function SearchHeader({
   onChangeQuery,
   selectedTagName,
   onClearTag,
+  sort,
+  onSelectSort,
 }: SearchHeaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [recent, setRecent] = useState<string[]>(readRecentSearches);
@@ -116,6 +127,21 @@ export function SearchHeader({
           >
             <CloseIcon width={16} height={16} />
           </button>
+        )}
+        {sort && onSelectSort && (
+          <div className="search-sort-controls" role="group" aria-label="정렬">
+            {SORT_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`search-sort-btn ${sort === option.value ? 'is-active' : ''}`}
+                onClick={() => onSelectSort(option.value)}
+                aria-pressed={sort === option.value}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 

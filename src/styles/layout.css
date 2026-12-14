@@ -244,21 +244,10 @@
   margin-left: auto;
 }
 
-/* 데스크톱(좌측 레일 표시 구간): 타입 필터는 레일과 중복되므로 숨기고 정렬만 가볍게 둔다 */
+/* 데스크톱: 타입 필터는 레일, 정렬은 검색바 우측 통합 컨트롤이 담당하므로 툴바 전체를 숨긴다 */
 @media (min-width: 1080px) {
-  .feed-toolbar-type {
+  .feed-toolbar {
     display: none;
-  }
-
-  .feed-toolbar-sort {
-    background: transparent;
-    border-color: transparent;
-    padding: 0;
-  }
-
-  .feed-toolbar-sort .feed-toolbar-btn.is-active {
-    background-color: var(--glass-bg-subtle);
-    border-color: transparent;
   }
 }
 
@@ -615,6 +604,49 @@
   width: 44px;
   height: 44px;
   min-height: 44px;
+}
+
+/* 정렬을 검색바 우측 안에 통합 (데스크톱 전용 — 모바일은 툴바 정렬 사용) */
+.search-sort-controls {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-left: 2px;
+  padding-left: 12px;
+  border-left: 1px solid var(--glass-border-subtle);
+}
+
+.search-sort-btn {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  color: var(--color-text-hint);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.search-sort-btn:hover {
+  color: var(--color-text-strong);
+}
+
+.search-sort-btn.is-active {
+  background-color: var(--glass-bg-subtle);
+  border-color: var(--glass-border-subtle);
+  color: var(--color-text-strong);
+}
+
+@media (min-width: 1080px) {
+  .search-sort-controls {
+    display: inline-flex;
+  }
 }
 
 /* 최근 검색 드롭다운 */
