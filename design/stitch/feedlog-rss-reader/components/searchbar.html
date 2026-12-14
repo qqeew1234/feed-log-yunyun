@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Searchbar — FeedLog Editorial Paper</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-section">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-sm">Searchbar</h1>
+    <p class="text-body-md text-light-on-surface-variant">
+      Inline search input for filtering FeedLog entries by Note, News, domain, or #tag.
+    </p>
+  </header>
+
+  <section class="mb-section">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs">standard</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-gutter-lg">
+      Default search bar placed in the feed toolbar.
+    </p>
+    <div class="max-w-xl">
+      <!-- COMPONENT: searchbar-standard -->
+      <form
+        data-component-id="searchbar-standard"
+        data-component-type="searchbar"
+        data-component-variant="standard"
+        role="search"
+        class="flex items-center w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-DEFAULT px-gutter-md py-gutter-sm gap-gutter-sm focus-within:border-light-primary transition-colors duration-state-change ease-state-change"
+      >
+        <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">search</span>
+        <input
+          id="search-input-01"
+          type="search"
+          aria-label="피드 검색"
+          placeholder="Note, News, 도메인, #태그 검색..."
+          class="w-full bg-transparent border-0 p-0 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0"
+        />
+        <button type="submit" aria-label="검색 실행" class="inline-flex items-center justify-center text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabs — FeedLog Editorial Paper</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-section">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-sm">Tabs</h1>
+    <p class="text-body-md text-light-on-surface-variant">
+      Filter tabs for switching between 전체, Note, News, and 저장함 views.
+    </p>
+  </header>
+
+  <section class="mb-section">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs">with-icon</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-gutter-lg">
+      Horizontal rectangular filter tabs with icons and item counts.
+    </p>
+    <div class="flex flex-wrap items-center gap-gutter-md">
+      <!-- COMPONENT: tabs-with-icon -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+      >
+        <div role="tablist" aria-label="피드 분류" class="flex flex-wrap items-center gap-gutter-sm">
+          <button
+            role="tab"
+            id="tab-all"
+            aria-selected="true"
+            aria-controls="panel-all"
+            tabindex="0"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-primary text-light-on-primary transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">layers</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">전체</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm opacity-90 tabular-nums">7</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-note"
+            aria-selected="false"
+            aria-controls="panel-note"
+            tabindex="-1"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">description</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Note</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">3</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-news"
+            aria-selected="false"
+            aria-controls="panel-news"
+            tabindex="-1"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">newspaper</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">News</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">4</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-saved"
+            aria-selected="false"
+            aria-controls="panel-saved"
+            tabindex="-1"
+            class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-DEFAULT bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low hover:text-light-on-surface transition-colors duration-state-change ease-state-change"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bookmark</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">저장함</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">2</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</body>
+</html>

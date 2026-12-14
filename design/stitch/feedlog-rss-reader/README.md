@@ -17,9 +17,14 @@ Stitch 프로젝트 `projects/9642854501548929275` ("FeedLog RSS Reader")에서 
 | `screens/admin-login-mobile.html` | FeedLog — Admin Login (Mobile) |
 | `DESIGN.md` | 디자인 시스템 "FeedLog Editorial Paper" 전문 |
 | `design-system-manifest.json` | 디자인 시스템 매니페스트(토큰·컴포넌트 스티커 시트) |
+| `tailwind.config.js` | Stitch 최신 토큰 설정(화면 원본은 단독 실행을 위해 이 설정을 인라인한 사본 유지) |
+| `components/*.html` | 최신 컴포넌트 스티커 시트(button·card·searchbar·tabs·typography) |
+| `CREATIVITY.md` | Stitch 프로젝트 크리에이티비티 설정 |
 
 원본 HTML은 Tailwind CDN + 인라인 스크립트가 포함된 Stitch 프로토타입으로, 더미 데이터를
 그 자리에서 필터/정렬한다. 그대로 배포하지 않고 아래처럼 React 앱에 이식했다.
+2026-12-15 재동기화에서 Stitch 최신본과 정규화 비교 결과 화면 8종·`DESIGN.md`가 기존 임포트와
+동일함을 확인했고, 아래 감사 반영을 추가로 적용했다.
 
 ## React 앱 적용 내역
 
@@ -37,8 +42,17 @@ Stitch 프로젝트 `projects/9642854501548929275` ("FeedLog RSS Reader")에서 
 - **상세**: 점 날짜(`2026.12.14`) + 읽기 시간(`· N분 읽기`) 메타, "링크 공유" 버튼,
   이전/다음 글 내비게이션(현재 목록 순서 기준) 추가.
 - **컴포저**: 제목/본문/원문 URL/태그 필드에 Stitch 규약 라벨(`제목`, `본문 또는 한 줄 요약`,
-  `원문 URL`, `태그 (#으로 구분)`) 연결.
+  `원문 URL`, `태그 (#으로 구분)`) 연결. 제목 필드는 박스 없는 serif 하단 경계 스타일,
+  타입 스위치는 아이콘+`Note`/`News` 라벨로 적용.
 - **로그인**: 제목을 "어드민 로그인"으로, 비밀번호 표시/숨기기 토글, "공개 아카이브 보기" 링크 추가.
+  안내 문구(`Note와 News를 작성하고 아카이브를 관리합니다.`)·플레이스홀더(`비밀번호 입력`)·
+  전폭 primary 로그인 버튼·하단 `yunyun.page · Admin` 행으로 Stitch 규격에 맞춤.
+- **잔여 알약형 제거**: 라이트박스·미디어 삭제/대체 텍스트·업로드 진행 바·빈 상태 아이콘·
+  관리자 플로팅 버튼의 원형/18px 라디우스를 6/8/16px 스케일로 교체(스피너·배경 오브 제외).
+- **브랜드**: 로고 SVG 기하를 Stitch 원본(rx 8, 바 3종)으로 맞추고 워드마크를 Crimson Pro로,
+  `@yunyun` mono 칩을 헤더에 추가.
+- **상세/대표 카드**: 태그를 제목 아래로 이동, 푸터 작성자(`작성자 @yunyun · 공개 아카이브`) 추가,
+  대표 카드 푸터에 도메인(News)·읽기 시간(Note) 메타 표시, 빈 상태·저장 토스트 문구를 Stitch 원문으로 통일.
 
 ## 유지한 기존 기능 (Stitch 프로토타입에 없는 것)
 

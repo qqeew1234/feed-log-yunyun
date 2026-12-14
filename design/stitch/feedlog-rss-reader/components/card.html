@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card — FeedLog Editorial Paper</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@500;600;700&family=Commissioner:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body p-gutter-xl max-w-5xl mx-auto">
+
+  <header class="mb-section">
+    <h1 class="font-headline text-headline-lg text-light-on-surface mb-gutter-sm">Card</h1>
+    <p class="text-body-md text-light-on-surface-variant">
+      Crisp architectural cards with 1px hairline borders for Note and News feed entries.
+    </p>
+  </header>
+
+  <section class="mb-section">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs">elevated</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-gutter-lg">
+      Featured hero card with tonal surface stepping and hairline border.
+    </p>
+    <div class="max-w-2xl">
+      <!-- COMPONENT: card-elevated -->
+      <article
+        data-component-id="card-elevated"
+        data-component-type="card"
+        data-component-variant="elevated"
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-DEFAULT p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-primary">Note</span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">2026.12.14</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">142</span>
+        </header>
+        <div class="flex flex-col gap-gutter-sm">
+          <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">아카이브를 위한 미니멀 피드 설계 노트</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">긴 글보다 가벼운 단상과 매일 읽은 아티클을 한 화면에서 호흡감 있게 모아보는 구조.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-section">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs">action</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-gutter-lg">
+      Standard feed item card with metadata header, content body, and Share/Save footer actions.
+    </p>
+    <div class="max-w-md">
+      <!-- COMPONENT: card-action -->
+      <article
+        data-component-id="card-action"
+        data-component-type="card"
+        data-component-variant="action"
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-DEFAULT p-gutter-lg flex flex-col justify-between gap-gutter-md hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change"
+      >
+        <div class="flex flex-col gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-sm py-gutter-xs rounded-sm bg-light-secondary-container text-light-on-secondary-container">News</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">2026.12.12</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">84</span>
+          </header>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface text-balance">웹 타이포그래피와 읽기 경험의 균형</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">행간과 자간, 그리고 여백이 디지털 문서의 가독성에 미치는 영향.</p>
+        </div>
+        <footer class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary">yozm.wishket.com</span>
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">share</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">공유</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bookmark_border</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md">저장</span>
+            </button>
+          </div>
+        </footer>
+      </article>
+    </div>
+  </section>
+
+  <section class="mb-section">
+    <h2 class="font-headline text-headline-md text-light-on-surface mb-gutter-xs">interactive</h2>
+    <p class="text-body-md text-light-on-surface-variant mb-gutter-lg">
+      Whole-card clickable link for opening a curated News article or Note detail.
+    </p>
+    <div class="max-w-md">
+      <!-- COMPONENT: card-interactive -->
+      <a
+        href="#detail"
+        data-component-id="card-interactive"
+        data-component-type="card"
+        data-component-variant="interactive"
+        class="block bg-light-surface-container-lowest border border-light-outline-variant rounded-DEFAULT p-gutter-lg hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+      >
+        <header class="flex items-center justify-between gap-gutter-sm mb-gutter-sm">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-primary">Note</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">2026.12.10</span>
+        </header>
+        <div>
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface mb-gutter-xs">첫 피드 테스트</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">카드를 눌러 상세 내용을 확인합니다.</p>
+        </div>
+      </a>
+    </div>
+  </section>
+
+</body>
+</html>
