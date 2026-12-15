@@ -81,7 +81,6 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
               <input
                 id="admin-email"
                 type="email"
-                required
                 className="glass-field"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
