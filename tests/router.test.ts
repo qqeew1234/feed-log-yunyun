@@ -33,6 +33,7 @@ describe('readInitialRoute (non-browser)', () => {
       detailId: null,
       openAdmin: false,
       compose: false,
+      legal: null,
     });
   });
 });

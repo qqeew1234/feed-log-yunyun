@@ -291,7 +291,8 @@
 }
 
 .feed-tab {
-  min-height: 32px;
+  /* WCAG 2.5.5 권장 44px 터치 타겟 */
+  min-height: 44px;
   padding: 4px 12px;
   border: 1px solid var(--glass-border-subtle);
   border-radius: var(--radius-control);
@@ -335,7 +336,7 @@
 
 @media (min-width: 640px) {
   .feed-tab {
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 16px;
     font-size: var(--text-sm);
     font-weight: 600;
@@ -463,6 +464,8 @@
 .search-input {
   width: 100%;
   min-width: 0;
+  /* WCAG 2.5.8 최소 터치 타겟 24px 확보 */
+  min-height: 24px;
   border: none;
   background: transparent;
   color: var(--color-text-strong);
@@ -1079,7 +1082,11 @@
 
 /* Stitch featured 헤더 인라인 태그 — mono plain 텍스트 버튼 */
 .feed-inline-tag {
-  padding: 0;
+  /* WCAG 2.5.8 최소 터치 타겟 24px 확보 */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 2px;
   border: none;
   background: none;
   font-family: var(--font-mono);
@@ -1649,7 +1656,11 @@
 }
 
 .feed-footer-tag {
-  padding: 0;
+  /* WCAG 2.5.8 최소 터치 타겟 24px 확보 */
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 2px;
   border: none;
   background: none;
   font: inherit;
@@ -3174,6 +3185,90 @@
   .compose-status-meta {
     display: none;
   }
+}
+
+/* ==========================================================================
+   법적 고지 (/privacy · /terms) 및 푸터 링크
+   ========================================================================== */
+.legal-article {
+  max-width: 760px;
+}
+
+.legal-effective {
+  margin: -4px 0 var(--space-6);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-hint);
+}
+
+.legal-body h2 {
+  margin-top: var(--space-6);
+}
+
+.legal-footer-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-7);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--glass-border-subtle);
+  font-size: var(--text-sm);
+  color: var(--color-text-hint);
+}
+
+.legal-footer-link {
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--brand-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.legal-footer-link[aria-current='page'] {
+  color: var(--color-text-strong);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: default;
+}
+
+.footer-legal-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-legal-links a,
+.login-card-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-legal-links a:hover,
+.login-card-legal a:hover {
+  color: var(--brand-primary);
+}
+
+.login-card-legal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--color-text-hint);
+  white-space: nowrap;
+}
+
+.login-card-legal a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 

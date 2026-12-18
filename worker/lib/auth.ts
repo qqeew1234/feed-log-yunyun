@@ -91,7 +91,7 @@ export async function verifySessionToken(token: string, secret: string): Promise
   }
 }
 
-function parseCookies(header: string | undefined): Record<string, string> {
+export function parseCookieHeader(header: string | undefined): Record<string, string> {
   if (!header) return {};
   const result: Record<string, string> = {};
   for (const part of header.split(';')) {
@@ -107,7 +107,7 @@ function parseCookies(header: string | undefined): Record<string, string> {
 export async function isAdminAuthenticated(c: Context<{ Bindings: Env }>): Promise<boolean> {
   const secret = c.env.SESSION_SECRET;
   if (!secret) return false;
-  const cookies = parseCookies(c.req.header('cookie'));
+  const cookies = parseCookieHeader(c.req.header('cookie'));
   const token = cookies[COOKIE_NAME];
   if (!token) return false;
   return verifySessionToken(token, secret);

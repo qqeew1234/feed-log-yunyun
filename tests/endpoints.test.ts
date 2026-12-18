@@ -314,13 +314,39 @@ describe('GET /api/media/*', () => {
 });
 
 describe('POST /api/posts/:id/view', () => {
-  it('returns the incremented view count', async () => {
-    const { env } = makeEnv((sql) =>
-      sql.includes('UPDATE posts SET view_count') ? { first: { viewCount: 4 } } : defaultHandler(sql)
+  it('counts once per viewer and skips repeats from the same cookie', async () => {
+    let currentViewCount = 3;
+    const { env } = makeEnv((sql) => {
+      if (sql.includes('UPDATE posts SET view_count')) {
+        currentViewCount += 1;
+        return { first: { viewCount: currentViewCount } };
+      }
+      if (sql.includes('FROM posts') && sql.includes('WHERE id')) {
+        return { first: { ...POST_ROW, viewCount: currentViewCount } };
+      }
+      return defaultHandler(sql);
+    });
+
+    const first = await app.request('http://localhost/api/posts/post001/view', { method: 'POST' }, env);
+    expect(first.status).toBe(200);
+    expect((await first.json()) as { viewCount: number; counted: boolean }).toEqual({
+      viewCount: 4,
+      counted: true,
+    });
+    const cookie = first.headers.get('set-cookie')?.split(';')[0];
+    expect(cookie).toContain('feedlog_viewed=');
+
+    const second = await app.request(
+      'http://localhost/api/posts/post001/view',
+      { method: 'POST', headers: { cookie: cookie! } },
+      env
     );
-    const res = await app.request('http://localhost/api/posts/post001/view', { method: 'POST' }, env);
-    expect(res.status).toBe(200);
-    expect((await res.json()) as { viewCount: number }).toEqual({ viewCount: 4 });
+    expect(second.status).toBe(200);
+    expect((await second.json()) as { viewCount: number; counted: boolean }).toEqual({
+      viewCount: 4,
+      counted: false,
+    });
+    expect(currentViewCount).toBe(4);
   });
 
   it('returns 404 JSON for a missing post', async () => {

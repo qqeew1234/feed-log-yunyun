@@ -17,8 +17,6 @@ interface AdminLoginPageProps {
  * 백엔드 인증은 비밀번호 전용이라 이메일 입력은 제공하지 않는다.
  */
 export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: AdminLoginPageProps) {
-  // 목업 규격의 이메일 표시 필드 — 인증은 비밀번호 전용이라 제출값으로 보내지 않는다
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,21 +73,6 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
 
           <form className="login-form" onSubmit={handleSubmit}>
             <div>
-              <label className="composer-field-label" htmlFor="admin-email">
-                이메일
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                className="glass-field"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@yunyun.page"
-                autoComplete="username"
-              />
-            </div>
-
-            <div>
               <label className="composer-field-label" htmlFor="admin-password">
                 비밀번호
               </label>
@@ -103,6 +86,8 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
                   placeholder="비밀번호 입력"
                   autoComplete="current-password"
                   autoFocus
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'admin-login-error' : undefined}
                 />
                 <button
                   type="button"
@@ -117,7 +102,7 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
             </div>
 
             {error && (
-              <div className="composer-field-error" role="alert">
+              <div className="composer-field-error" id="admin-login-error" role="alert">
                 {error}
               </div>
             )}
@@ -133,6 +118,11 @@ export function AdminLoginPage({ isDark, onToggleTheme, onSuccess, onClose }: Ad
 
           <footer className="login-card-footer">
             <span className="login-card-domain">yunyun.page · Admin</span>
+            <span className="login-card-legal">
+              <a href="/privacy">개인정보처리방침</a>
+              <span aria-hidden="true">·</span>
+              <a href="/terms">이용약관</a>
+            </span>
             <button type="button" className="sidebar-reset-link" onClick={onClose}>
               공개 아카이브 보기
             </button>

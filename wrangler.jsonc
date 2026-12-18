@@ -16,9 +16,20 @@
     "MEDIA_PUBLIC_ORIGIN": "https://feedlog-media.yunyun.page"
   },
   "assets": {
-    "not_found_handling": "single-page-application",
+    // 미존재 경로는 SPA 폴백(200) 대신 정적 404.html로 응답해 소프트 404를 막는다.
+    "not_found_handling": "404-page",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/rss.xml", "/sitemap.xml", "/p/*"]
+    // 워커가 직접 처리해야 하는 경로: API·피드·SEO 파일, 게시물/어드민/법적 고지 SPA 라우트
+    "run_worker_first": [
+      "/api/*",
+      "/rss.xml",
+      "/sitemap.xml",
+      "/p/*",
+      "/admin",
+      "/admin/*",
+      "/privacy",
+      "/terms"
+    ]
   },
   "d1_databases": [
     {

@@ -1,6 +1,8 @@
 import type { FeedSort } from '../../shared/types.ts';
 import type { FeedTab } from '../components/LeftFloatingRail.tsx';
 
+export type LegalPageKind = 'privacy' | 'terms';
+
 export interface InitialRoute {
   tab: FeedTab;
   tag: string | null;
@@ -10,6 +12,8 @@ export interface InitialRoute {
   openAdmin: boolean;
   /** /admin/compose — 어드민 작성 전용 페이지 */
   compose: boolean;
+  /** /privacy · /terms — 법적 고지 전용 페이지 */
+  legal: LegalPageKind | null;
 }
 
 function safeDecode(value: string): string {
@@ -22,10 +26,19 @@ function safeDecode(value: string): string {
 
 export function readInitialRoute(): InitialRoute {
   if (typeof window === 'undefined') {
-    return { tab: 'all', tag: null, q: '', sort: 'latest', detailId: null, openAdmin: false, compose: false };
+    return {
+      tab: 'all',
+      tag: null,
+      q: '',
+      sort: 'latest',
+      detailId: null,
+      openAdmin: false,
+      compose: false,
+      legal: null,
+    };
   }
   const url = new URL(window.location.href);
-  const path = url.pathname;
+  const path = url.pathname.replace(/\/+$/, '') || '/';
   const detailMatch = path.match(/^\/p\/([^/]+)$/);
   const typeParam = url.searchParams.get('type');
   const tab: FeedTab = typeParam === 'note' || typeParam === 'news' ? typeParam : 'all';
@@ -39,6 +52,7 @@ export function readInitialRoute(): InitialRoute {
     detailId: detailMatch ? safeDecode(detailMatch[1]) : null,
     openAdmin: path === '/admin',
     compose: path === '/admin/compose',
+    legal: path === '/privacy' ? 'privacy' : path === '/terms' ? 'terms' : null,
   };
 }
 

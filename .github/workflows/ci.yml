@@ -38,6 +38,9 @@ jobs:
       - name: Generate Cloudflare Worker types
         run: npm run cf:types
 
+      - name: Lint
+        run: npm run lint
+
       - name: Typecheck
         run: npm run typecheck
 

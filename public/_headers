@@ -1,11 +1,12 @@
 # 정적 자산 보안 헤더 (워커 경유 응답은 worker/index.ts SECURITY_HEADERS가 동일 정책 적용)
 # script-src 해시는 index.html 인라인 테마 스크립트의 SHA-256 (내용 변경 시 재계산 필요)
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-wzE9AatsE/m2PPLKWT8TJFBR55PncnEGh/xltblKdV4='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net data:; img-src 'self' https: data: blob:; connect-src 'self'; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-wzE9AatsE/m2PPLKWT8TJFBR55PncnEGh/xltblKdV4=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self'; media-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  # HSTS 기준값 1년. Cloudflare 존 HSTS 설정도 동일 값으로 유지한다.
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 /assets/*

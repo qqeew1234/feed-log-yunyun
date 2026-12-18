@@ -49,6 +49,9 @@ jobs:
       - name: Generate Cloudflare Worker types
         run: npm run cf:types
 
+      - name: Lint
+        run: npm run lint
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -74,6 +77,7 @@ jobs:
           fi
           exit $missing
 
+      # 운영 D1 마이그레이션 전 백업/북마크를 기록한다. 절차: docs/release-runbook.md §2
       - name: Apply remote D1 migrations
         if: github.event_name != 'workflow_dispatch' || inputs.apply_migrations
         env:

@@ -9,6 +9,7 @@ import {
   clearLoginFailures,
   createSessionToken,
   isAdminAuthenticated,
+  parseCookieHeader,
   recordLoginFailure,
   timingSafeEqualString,
 } from './lib/auth.ts';
@@ -27,6 +28,12 @@ import { generateRssXml } from './lib/rss.ts';
 import { generateSitemapXml } from './lib/sitemap.ts';
 import { fetchRankedTags } from './lib/tags.ts';
 import { detectImageMime, parseSavePayload } from './lib/validation.ts';
+import {
+  appendViewedId,
+  buildViewedCookie,
+  readViewedIds,
+  VIEW_COOKIE_NAME,
+} from './lib/views.ts';
 
 const ALLOWED_IMAGE_MIME_TYPES: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -44,9 +51,11 @@ const app = new Hono<{ Bindings: Env }>();
 // script-src 해시는 index.html 인라인 테마 스크립트의 SHA-256 (내용 변경 시 재계산 필요).
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-wzE9AatsE/m2PPLKWT8TJFBR55PncnEGh/xltblKdV4='",
-  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-  "font-src 'self' https://cdn.jsdelivr.net data:",
+  // Cloudflare Web Analytics 비콘(자동 주입) 허용
+  "script-src 'self' 'sha256-wzE9AatsE/m2PPLKWT8TJFBR55PncnEGh/xltblKdV4=' https://static.cloudflareinsights.com",
+  // Google Fonts(웹폰트·Material Symbols) 스타일시트와 폰트 파일 허용
+  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com",
+  "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com data:",
   // 윤윤 허브는 헤더 로고 링크와 이미지로만 연결한다 (외부 스크립트·fetch 없음, 이미지는 img-src https 허용).
   "img-src 'self' https: data: blob:",
   "connect-src 'self'",
@@ -65,16 +74,22 @@ const SECURITY_HEADERS: Record<string, string> = {
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  // HSTS 기준값은 1년(31536000). Cloudflare 존(Zone) HSTS 설정도 동일 값이어야 하며,
+  // 존 설정이 다르면 엣지에서 덮어쓸 수 있다 (public/_headers와 동기화 유지).
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
 };
 
 app.use('*', async (c, next) => {
   await next();
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
-    if (!c.res.headers.has(name)) {
-      c.res.headers.set(name, value);
-    }
-  }
+  const missing = Object.entries(SECURITY_HEADERS).filter(([name]) => !c.res.headers.has(name));
+  if (missing.length === 0) return;
+
+  // ASSETS.fetch 응답은 헤더가 immutable이라 직접 수정할 수 없다 → 복사본으로 교체한다.
+  const headers = new Headers(c.res.headers);
+  for (const [name, value] of missing) headers.set(name, value);
+  const status = c.res.status;
+  const body = c.req.method === 'HEAD' || status === 204 || status === 304 ? null : c.res.body;
+  c.res = new Response(body, { status, statusText: c.res.statusText, headers });
 });
 
 app.onError((err, c) => {
@@ -136,7 +151,7 @@ app.post('/api/auth/login', async (c) => {
     return c.json({ error: '서버에 어드민 비밀번호 또는 세션 시크릿이 설정되지 않았습니다.' }, 503);
   }
 
-  let body: { password?: string } = {};
+  let body: { password?: string };
   try {
     body = await c.req.json<{ password?: string }>();
   } catch {
@@ -195,11 +210,32 @@ app.get('/api/posts/:id', async (c) => {
 });
 
 app.post('/api/posts/:id/view', async (c) => {
-  const viewCount = await incrementPostView(c.env.DB, c.req.param('id'));
+  const id = c.req.param('id');
+  const secret = c.env.SESSION_SECRET;
+  const viewedCookie = parseCookieHeader(c.req.header('cookie'))[VIEW_COOKIE_NAME];
+  const viewedIds = secret ? await readViewedIds(viewedCookie, secret) : [];
+
+  c.header('Cache-Control', 'private, no-store');
+
+  // 같은 요청자의 반복 조회는 카운트를 올리지 않고 현재 값만 돌려준다.
+  if (viewedIds.includes(id)) {
+    const post = await getPostById(c.env.DB, id);
+    if (!post) {
+      return c.json({ error: '포스트를 찾을 수 없습니다.' }, 404);
+    }
+    return c.json({ viewCount: post.viewCount, counted: false });
+  }
+
+  const viewCount = await incrementPostView(c.env.DB, id);
   if (viewCount === null) {
     return c.json({ error: '포스트를 찾을 수 없습니다.' }, 404);
   }
-  return c.json({ viewCount });
+
+  if (secret) {
+    const token = await appendViewedId(viewedCookie, id, secret);
+    c.header('Set-Cookie', buildViewedCookie(token, c.req.url));
+  }
+  return c.json({ viewCount, counted: true });
 });
 
 app.get('/api/tags', async (c) => {
@@ -241,7 +277,7 @@ app.use('/api/admin/*', async (c, next) => {
 });
 
 app.post('/api/admin/link-preview', async (c) => {
-  let body: { url?: string } = {};
+  let body: { url?: string };
   try {
     body = await c.req.json<{ url?: string }>();
   } catch {
@@ -503,13 +539,32 @@ app.all('/api/*', (c) => {
   return c.json({ error: '요청한 API를 찾을 수 없습니다.' }, 404);
 });
 
+// SPA 셸을 200으로 서빙해야 하는 앱 라우트 (wrangler.jsonc의 run_worker_first와 함께 유지)
+const APP_ROUTE_PATHS = new Set(['/', '/admin', '/privacy', '/terms']);
+const APP_ROUTE_PREFIXES = ['/p/', '/admin/'];
+
+function isAppRoutePath(path: string): boolean {
+  const normalized = path.length > 1 ? path.replace(/\/+$/, '') : path;
+  return (
+    APP_ROUTE_PATHS.has(normalized) ||
+    APP_ROUTE_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+  );
+}
+
 app.all('*', async (c) => {
-  const res = await c.env.ASSETS.fetch(c.req.raw);
   const path = c.req.path;
-  const isAppRoute = path === '/' || path === '/admin' || path.startsWith('/p/');
+  const isNavigation = c.req.method === 'GET' || c.req.method === 'HEAD';
+
+  // 앱 라우트는 항상 SPA 셸(index.html)을 200으로 서빙한다.
+  // not_found_handling이 404-page이므로 딥링크는 셸을 직접 가져와야 한다.
+  if (isNavigation && isAppRoutePath(path)) {
+    return c.env.ASSETS.fetch(new Request(new URL('/', c.req.url).toString(), c.req.raw));
+  }
+
+  const res = await c.env.ASSETS.fetch(c.req.raw);
   const isHtml = (res.headers.get('content-type') ?? '').includes('text/html');
-  // SPA 폴백으로 서빙되는 알 수 없는 경로에는 404 상태를 부여 (소프트 404 방지)
-  if (!isAppRoute && isHtml && res.status === 200) {
+  // 방어적 처리: 정적 404.html이 아닌 SPA 폴백 HTML이 200으로 오면 404 상태를 부여한다.
+  if (isHtml && res.status === 200) {
     if (c.req.method === 'GET') {
       return new Response(res.body, { status: 404, headers: res.headers });
     }

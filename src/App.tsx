@@ -30,7 +30,7 @@ import {
   recordPostView,
   togglePinPost,
 } from './services/api.ts';
-import { buildFeedSearchParams, readInitialRoute } from './utils/router.ts';
+import { buildFeedSearchParams, readInitialRoute, type LegalPageKind } from './utils/router.ts';
 
 // 어드민 전용·온디맨드 UI는 초기 번들에서 분리해 지연 로딩한다.
 const AdminLoginPage = lazy(() =>
@@ -47,6 +47,9 @@ const PostDetailPage = lazy(() =>
 );
 const EditPostModal = lazy(() =>
   import('./components/EditPostModal.tsx').then((m) => ({ default: m.EditPostModal }))
+);
+const LegalPage = lazy(() =>
+  import('./components/LegalPage.tsx').then((m) => ({ default: m.LegalPage }))
 );
 
 const EMPTY_STATS: ArchiveStats = {
@@ -70,6 +73,8 @@ export function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [showLoginPage, setShowLoginPage] = useState(initial.openAdmin || initial.compose);
   const [showComposePage, setShowComposePage] = useState(false);
+  // /privacy · /terms 법적 고지 전용 페이지
+  const [legalPage, setLegalPage] = useState<LegalPageKind | null>(initial.legal);
   // 로그인 성공 후 작성 페이지로 이어갈지 여부
   const loginToComposeRef = useRef(false);
   // 피드 스크롤 위치 — 전용 페이지에서 돌아올 때 복원한다
@@ -235,7 +240,7 @@ export function App() {
 
   // Sync URL query params when browsing feed
   useEffect(() => {
-    if (detailPost || showLoginPage || showComposePage) return;
+    if (detailPost || showLoginPage || showComposePage || legalPage) return;
     const url = new URL(window.location.href);
     if (url.pathname.startsWith('/p/')) return;
     if (url.pathname.startsWith('/admin')) {
@@ -243,10 +248,10 @@ export function App() {
     }
     const qs = buildFeedSearchParams(activeTab, selectedTag, debouncedQuery, sort).toString();
     window.history.replaceState(null, '', `${url.pathname}${qs ? `?${qs}` : ''}`);
-  }, [activeTab, selectedTag, debouncedQuery, sort, detailPost, showLoginPage, showComposePage]);
+  }, [activeTab, selectedTag, debouncedQuery, sort, detailPost, showLoginPage, showComposePage, legalPage]);
 
-  // 전용 페이지(상세/로그인/작성)에서 피드로 돌아오면 스크롤 위치 복원 + 제목 초기화
-  const isPageView = Boolean(detailPost) || showLoginPage || showComposePage;
+  // 전용 페이지(상세/로그인/작성/법적 고지)에서 피드로 돌아오면 스크롤 위치 복원 + 제목 초기화
+  const isPageView = Boolean(detailPost) || showLoginPage || showComposePage || Boolean(legalPage);
   useEffect(() => {
     if (wasPageViewRef.current && !isPageView) {
       window.scrollTo(0, feedScrollRef.current);
@@ -290,6 +295,7 @@ export function App() {
   useEffect(() => {
     const onPopState = () => {
       const route = readInitialRoute();
+      setLegalPage(route.legal);
       if (!route.detailId) {
         setShowComposePage(false);
         setShowLoginPage(false);
@@ -419,6 +425,22 @@ export function App() {
 
   const closeComposePage = useCallback(() => {
     setShowComposePage(false);
+    const url = new URL(window.location.href);
+    url.pathname = '/';
+    window.history.pushState(null, '', `${url.pathname}${url.search}`);
+  }, []);
+
+  const openLegalPage = useCallback((kind: LegalPageKind) => {
+    feedScrollRef.current = window.scrollY;
+    setShowLoginPage(false);
+    setShowComposePage(false);
+    setDetailPost(null);
+    setLegalPage(kind);
+    window.history.pushState(null, '', kind === 'privacy' ? '/privacy' : '/terms');
+  }, []);
+
+  const closeLegalPage = useCallback(() => {
+    setLegalPage(null);
     const url = new URL(window.location.href);
     url.pathname = '/';
     window.history.pushState(null, '', `${url.pathname}${url.search}`);
@@ -695,6 +717,27 @@ export function App() {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <span>FeedLog (@yunyun) · Note + News 아카이브</span>
+          <span className="footer-legal-links">
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                openLegalPage('privacy');
+              }}
+            >
+              개인정보처리방침
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                openLegalPage('terms');
+              }}
+            >
+              이용약관
+            </a>
+          </span>
           <span className="footer-domain--long">RSS 2.0 · yunyun.page</span>
           <span className="footer-domain--short">RSS 2.0</span>
         </div>
@@ -711,6 +754,18 @@ export function App() {
         </button>
       )}
       </div>
+
+      {legalPage && (
+        <Suspense fallback={null}>
+          <LegalPage
+            kind={legalPage}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onClose={closeLegalPage}
+            onNavigate={openLegalPage}
+          />
+        </Suspense>
+      )}
 
       {detailPost && (
         <Suspense fallback={null}>

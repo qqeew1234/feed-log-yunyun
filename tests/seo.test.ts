@@ -85,15 +85,20 @@ function createMockDb(post: typeof POST_ROW | null) {
   } as unknown as D1Database;
 }
 
-function makeEnv(db: D1Database): Env {
+function makeEnv(
+  db: D1Database,
+  assetsFetch?: (request: Request) => Promise<Response>
+): Env {
   return {
     DB: db,
     ASSETS: {
-      fetch: async () =>
-        new Response(
-          '<!doctype html><html><head><title>FeedLog</title><link rel="canonical" href="https://feedlog.yunyun.page/"></head><body></body></html>',
-          { headers: { 'content-type': 'text/html; charset=utf-8' } }
-        ),
+      fetch:
+        assetsFetch ??
+        (async () =>
+          new Response(
+            '<!doctype html><html><head><title>FeedLog</title><link rel="canonical" href="https://feedlog.yunyun.page/"></head><body></body></html>',
+            { headers: { 'content-type': 'text/html; charset=utf-8' } }
+          )),
     },
     MEDIA: { get: async () => null, put: async () => ({}), delete: async () => {} },
     ADMIN_PASSWORD: 'pw',
@@ -162,8 +167,33 @@ describe('SPA fallback status codes', () => {
     const env = makeEnv(createMockDb(null));
     expect((await app.request('https://feedlog.yunyun.page/', {}, env)).status).toBe(200);
     expect((await app.request('https://feedlog.yunyun.page/admin', {}, env)).status).toBe(200);
+    expect((await app.request('https://feedlog.yunyun.page/admin/compose', {}, env)).status).toBe(200);
+    expect((await app.request('https://feedlog.yunyun.page/privacy', {}, env)).status).toBe(200);
+    expect((await app.request('https://feedlog.yunyun.page/terms', {}, env)).status).toBe(200);
     expect((await app.request('https://feedlog.yunyun.page/garbage/path', {}, env)).status).toBe(404);
     expect((await app.request('https://feedlog.yunyun.page/garbage', { method: 'HEAD' }, env)).status).toBe(404);
     expect((await app.request('https://feedlog.yunyun.page/garbage', { method: 'POST' }, env)).status).toBe(404);
+  });
+
+  it('serves the SPA shell for app routes even when assets use 404-page handling', async () => {
+    // not_found_handling: 404-page 환경에서 ASSETS.fetch('/privacy')는 404.html을 반환하므로
+    // 앱 라우트는 셸('/')을 직접 가져와야 200을 유지할 수 있다.
+    const requested: string[] = [];
+    const env = makeEnv(createMockDb(null), async (request) => {
+      const path = new URL(request.url).pathname;
+      requested.push(path);
+      if (path === '/') {
+        return new Response('<!doctype html><html><head><title>FeedLog</title></head><body>shell</body></html>', {
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        });
+      }
+      return new Response('<!doctype html><html><body>not found</body></html>', {
+        status: 404,
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      });
+    });
+    const res = await app.request('https://feedlog.yunyun.page/privacy', {}, env);
+    expect(res.status).toBe(200);
+    expect(requested).toEqual(['/']);
   });
 });
